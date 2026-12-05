@@ -2,7 +2,7 @@
 
 Demo Video: https://youtu.be/Ualh1NfZoE4
 
-A study timer with a 3D plush bunny that lives on your phone, Tamagotchi style. Feed it, let it nap, and study together. While you study, the bunny's face fills the whole screen. Tap the phone and it turns scary, yells at you, eats one of your carrots, and sends a DIY robot dog walking across your desk.
+A study timer with a 3D plush bunny that lives on your phone, Tamagotchi style. Feed it, let it nap, and study together. While you study, the bunny's face fills the whole screen. Tap the phone and it turns scary, yells at you, eats one of your carrots, and embodies a robot attacking you at your desk.
 
 While you focus, a cloud computer reads up on what you're studying and writes a quiz for your break. Right answers earn carrots.
 
