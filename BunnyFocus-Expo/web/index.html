@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#ffbaff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bunny Focus">
+<title>Bunny Focus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Creepster&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a pocket pet you look after by studying; sweet until you cheat, then it turns into a horror plush
+   IDEA: a Tamagotchi with a fuzzy 3D plush bunny instead of pixels
+   PICTURE: the plush bunny itself, live 3D, filling most of the sideways screen
+   COLOUR and TYPE: #ffbaff bubblegum pink, blue-violet from its inner ears, carrot orange for rewards; Fredoka, Creepster for yelling
+   LAYOUT: landscape — bunny and its meters left, timer and care buttons right; stacks in portrait */
+:root{--pink:#ffbaff;--pink-d:#ec8eec;--pink-l:#ffe6ff;--ink:#4a1450;--deep:#9a1f96;--blue:#4b3df5;--carrot:#ff8a2a;color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{font:500 16px/1.4 'Fredoka',ui-rounded,system-ui,sans-serif;color:var(--ink);background:radial-gradient(circle at 30% 25%,#fff4ff 0,#ffd6ff 50%,#ffbaff 100%);overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:manipulation;transition:background .3s}
+body.scared{background:radial-gradient(circle at 35% 45%,#4a0624 0,#1a0010 55%,#060004 100%)}
+body.night{background:radial-gradient(circle at 30% 25%,#5a3a8a 0,#2c1a52 60%,#160c2e 100%)}
+button{font:inherit;color:inherit;cursor:pointer}
+input,textarea{-webkit-user-select:text;user-select:text}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.btn{border:0;border-radius:999px;background:var(--pink);color:var(--ink);font-weight:700;font-size:17px;padding:11px 22px;min-height:48px;box-shadow:0 4px 0 var(--pink-d);transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--pink-d)}
+.btn.soft{background:#fff;color:var(--deep);box-shadow:0 4px 0 #f3c4f3}
+.btn.small{font-size:15px;padding:8px 16px;min-height:44px}
+.btn:disabled{opacity:.55}
+.ico{width:44px;height:44px;border-radius:50%;border:0;background:#fff;display:grid;place-items:center;box-shadow:0 3px 0 #f3c4f3;color:var(--deep);position:relative;flex:none}
+.ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ico.on{background:var(--blue);color:#fff;box-shadow:0 3px 0 #2c1fb8}
+.ico.on::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:3px solid #8a80ff;animation:ping 1.6s infinite}
+@keyframes ping{0%{opacity:.9;transform:scale(.9)}100%{opacity:0;transform:scale(1.25)}}
+.field{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:2px solid #f3c4f3;border-radius:14px;padding:10px 12px}
+.note{font-size:13px;color:#8a3d8a}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#app{position:fixed;inset:0;display:flex;gap:10px;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#stage{flex:1;position:relative;min-height:0}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#noGL{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:20px;color:var(--deep)}
+#meters{display:flex;flex-direction:column;gap:5px}
+.meter{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.82);border-radius:99px;padding:3px 10px 3px 4px;box-shadow:0 2px 0 #f3c4f3;font-size:12px;font-weight:600;color:var(--deep)}
+.meter span{width:42px;text-align:left}
+.meter i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--pink-l)}
+.meter i svg{width:16px;height:16px}
+.meter .bar{flex:1;height:8px;border-radius:99px;background:#f6dcf6;overflow:hidden}
+.meter .bar b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff8ef0,#d84fd2);transition:width .6s}
+.meter.low .bar b{background:linear-gradient(90deg,#ff9a6a,#ff4f6d)}
+.meter.low{animation:nudge 1.4s infinite}
+@keyframes nudge{50%{transform:translateX(3px)}}
+body.scared #petCol{opacity:.3}
+#bubble{position:absolute;left:4px;top:1%;background:#fff;color:var(--deep);border-radius:22px;padding:7px 16px;font-weight:600;font-size:clamp(14px,3vh,18px);line-height:1.25;box-shadow:0 4px 0 #f3c4f3;width:max-content;max-width:var(--bubbleMax,94%);text-align:left;z-index:30;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-height:calc(2.5em + 14px)}
+body.scared #bubble{background:#0d0004;color:#ff1a3c;font-family:Creepster,'Fredoka',sans-serif;font-weight:400;font-size:clamp(20px,6.2vh,38px);letter-spacing:1px;box-shadow:0 0 24px #ff1a3c;-webkit-line-clamp:3;max-height:calc(3.6em + 14px);animation:shake .1s linear infinite}
+@keyframes shake{0%{transform:translate(0,0)}25%{transform:translate(-4px,2px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,-3px)}}
+#flash{position:fixed;inset:0;background:#ff0033;opacity:0;pointer-events:none;z-index:30}
+#flash.go{animation:redflash .6s ease-out}
+@keyframes redflash{0%{opacity:.7}100%{opacity:0}}
+.fx{position:absolute;pointer-events:none;z-index:4;animation:floatup 1.3s ease-out forwards}
+.fx svg{width:28px;height:28px}
+@keyframes floatup{0%{opacity:0;transform:translate(-50%,0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translate(-50%,-90px) scale(1.15)}}
+#zzz{position:absolute;z-index:3;pointer-events:none;font-weight:700;color:#fff;font-size:26px;text-shadow:0 2px 0 var(--blue);display:none}
+#zzz span{display:inline-block;animation:z 2.4s infinite}
+#zzz span:nth-child(2){animation-delay:.5s;font-size:.8em}#zzz span:nth-child(3){animation-delay:1s;font-size:.6em}
+@keyframes z{0%{opacity:0;transform:translate(0,10px)}30%{opacity:1}100%{opacity:0;transform:translate(14px,-30px)}}
+body.asleep #zzz{display:block}
+#heard{position:absolute;right:0;top:16%;max-width:60%;background:var(--ink);color:#fff;padding:6px 14px;border-radius:16px;font-size:14px;opacity:0;transition:opacity .3s;z-index:3}
+#heard.show{opacity:.92}
+.desk{position:absolute;left:50%;transform:translateX(-50%);bottom:2%;z-index:3;border:0;background:#fff;color:var(--deep);border-radius:14px;padding:6px 12px 6px 8px;font-size:13px;font-weight:600;box-shadow:0 3px 0 #f3c4f3;display:flex;align-items:center;gap:8px;max-width:96%;width:max-content;text-align:left}
+.desk span{line-height:1.2}
+.desk svg{flex:none;width:30px;height:24px}
+.desk.hide{display:none}
+.desk.busy svg .scr{animation:scr 1.2s ease-in-out infinite}
+@keyframes scr{50%{fill:#ffe6ff}}
+.desk.done{background:#fff4e2;color:#9a5300;box-shadow:0 3px 0 #ffc98a}
+.desk.err{color:#a3122f}
+body.scared .desk{display:none}
+</style>
+<div id="app">
+  <aside id="petCol" aria-label="Your pet">
+    <div id="petCard">
+      <div class="who"><div id="petName">Mochi</div><div id="petStage">Lv 1 · Baby bun</div><div id="xpBar"><b></b></div></div>
+      <span id="carrots" title="Carrots"><svg viewBox="0 0 40 40"><path d="M14 13 C10 6 13 2 17 8 C17 1 22 1 21 9 C25 4 29 7 22 13Z" fill="#4f9a4a"/><path d="M11 14 C16 9 23 11 26 16 L35 37 C25 33 15 25 11 14Z" fill="#ff8a2a"/></svg><b id="carrotN">0</b></span>
+    </div>
+    <div id="meters">
+      <div class="meter" id="mFull"><i><svg viewBox="0 0 40 40"><path d="M14 13 C10 6 13 2 17 8 C17 1 22 1 21 9 C25 4 29 7 22 13Z" fill="#4f9a4a"/><path d="M11 14 C16 9 23 11 26 16 L35 37 C25 33 15 25 11 14Z" fill="#ff8a2a"/></svg></i><span>Full</span><div class="bar"><b></b></div></div>
+      <div class="meter" id="mHappy"><i><svg viewBox="0 0 24 24"><path d="M12 21C5 16 2 12.5 2 8.6 2 5.5 4.5 3 7.5 3c1.9 0 3.5 1 4.5 2.5C13 4 14.6 3 16.5 3 19.5 3 22 5.5 22 8.6 22 12.5 19 16 12 21z" fill="#ff5fd0"/></svg></i><span>Happy</span><div class="bar"><b></b></div></div>
+      <div class="meter" id="mEnergy"><i><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="#4b3df5"/></svg></i><span>Energy</span><div class="bar"><b></b></div></div>
+    </div>
+    <div id="care">
+      <button class="care" id="aFeed"><svg viewBox="0 0 40 40"><path d="M14 13 C10 6 13 2 17 8 C17 1 22 1 21 9 C25 4 29 7 22 13Z" fill="#4f9a4a"/><path d="M11 14 C16 9 23 11 26 16 L35 37 C25 33 15 25 11 14Z" fill="#ff8a2a"/></svg><span>Feed</span><em class="badge" id="feedN">0</em></button>
+      <button class="care" id="aNap"><svg viewBox="0 0 40 40"><path d="M27 6a14 14 0 1 0 8 22A12 12 0 0 1 27 6z" fill="#4b3df5"/><circle cx="12" cy="10" r="2" fill="#ffbaff"/></svg><span id="napTxt">Nap</span></button>
+    </div>
+  </aside>
+  <section id="stage" aria-label="Your bunny">
+    <canvas id="gl" aria-label="3D plush bunny. Tap to pet, drag to spin."></canvas>
+    <div id="noGL"><div><b>Your bunny is shy.</b><br>This device couldn't draw the 3D bunny, but the timer, quizzes and care buttons still work.</div></div>
+    <div id="bubble">Hi! I'm your study bunny.</div>
+    <div id="zzz"><span>Z</span><span>z</span><span>z</span></div>
+    <div id="heard"></div>
+    <button class="ico" id="robotBtn" aria-label="Robot dog" title="Robot dog"><svg viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="10" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01"/><circle cx="12" cy="3.5" r="1"/></svg><i id="robotDot"></i></button>
+    <button class="desk hide safe" id="desk" aria-label="Bunny's cloud computer"><svg viewBox="0 0 30 24"><rect x="4" y="2" width="22" height="15" rx="2" fill="#4a1450"/><rect class="scr" x="6" y="4" width="18" height="11" rx="1" fill="#ffbaff"/><path d="M1 19h28l-2 3H3z" fill="#9a1f96"/><path d="M9 8h8M9 11h12" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg><span id="deskTxt"></span></button>
+  </section>
+
+<style>
+#petCol{flex:0 0 176px;display:flex;flex-direction:column;justify-content:center;gap:8px;z-index:2;min-height:0}
+#petCard{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.85);border-radius:16px;padding:6px 10px;box-shadow:0 3px 0 #f3c4f3}
+#petCard .who{flex:1;text-align:left}
+#petName{font-weight:700;font-size:16px;color:var(--ink);line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#petStage{font-size:11px;color:#8a3d8a;white-space:nowrap}
+#xpBar{height:6px;border-radius:99px;background:#f6dcf6;overflow:hidden;margin-top:3px}
+#xpBar b{display:block;height:100%;background:linear-gradient(90deg,#8a80ff,var(--blue));border-radius:99px;transition:width .6s}
+#carrots{display:inline-flex;align-items:center;gap:2px;font-weight:700;color:#c25a00;font-size:16px;flex:none}
+#carrots svg{width:20px;height:20px}
+#carrots.bump{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.35)}}
+#care{display:flex;flex-direction:column;gap:6px}
+.care{border:0;background:#fff;border-radius:14px;min-height:44px;padding:4px 10px 4px 6px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:15px;color:var(--deep);box-shadow:0 3px 0 #f3c4f3;position:relative;text-align:left}
+.care svg{width:30px;height:30px;flex:none}
+.care span{flex:1}
+.care:active{transform:translateY(2px);box-shadow:0 1px 0 #f3c4f3}
+.care .badge{font-style:normal;background:var(--carrot);color:#fff;font-size:11px;border-radius:99px;padding:0 7px;line-height:17px}
+body.locked #care{display:none}
+@media (max-height:400px){#petCol{gap:6px}.care{min-height:40px}.care svg{width:26px;height:26px}}
+
+#panel{flex:0 1 330px;display:flex;flex-direction:column;justify-content:flex-end;padding-top:58px;align-items:stretch;gap:8px;text-align:center}
+#timerBox{display:flex;flex-direction:column;align-items:center;gap:4px}
+#chip{font-weight:600;font-size:13px;color:#8a3d8a}
+body:not(.running) #chip{display:none}
+#timeRow{display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
+.adj{width:44px;height:44px;border-radius:50%;border:0;background:#fff;color:var(--deep);font-size:24px;font-weight:700;box-shadow:0 3px 0 #f3c4f3;flex:none;line-height:1}
+.adj:active{transform:translateY(2px);box-shadow:0 1px 0 #f3c4f3}
+#time{font-weight:700;font-size:clamp(44px,calc(12vh + 1.6vw),92px);line-height:1;color:var(--deep);font-feature-settings:"tnum";letter-spacing:-1px;text-shadow:0 3px 0 #f3c4f3}
+body.locked #time{font-size:clamp(54px,calc(16vh + 2vw),120px)}
+body.scared #time{color:#ff1a3c;text-shadow:0 0 18px #ff1a3c}
+#bar{width:min(88%,300px);height:10px;border-radius:99px;background:#fff;overflow:hidden;box-shadow:inset 0 2px 0 #f6dcf6;display:none}
+#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff8ef0,#d84fd2);border-radius:99px;transition:width .3s}
+body.running #bar{display:block}
+#meta{font-size:13px;color:#8a3d8a;display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+body.scared #meta,body.scared #chip{color:#ff6a7f}
+#presets{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+#presets button{border:0;background:#fff;border-radius:99px;padding:5px 12px;min-height:36px;font-weight:600;font-size:14px;color:var(--deep);box-shadow:0 2px 0 #f3c4f3}
+#presets button.sel{background:var(--pink);color:var(--ink);box-shadow:0 2px 0 var(--pink-d)}
+#breakRow{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;color:#8a3d8a;font-weight:600}
+#breakRow .adj{width:36px;height:36px;font-size:20px}
+#breakRow b{min-width:68px;color:var(--deep)}
+#startBtn{width:100%;font-size:22px;min-height:58px;border-radius:20px;background:var(--blue);color:#fff;box-shadow:0 5px 0 #2c1fb8}
+#startBtn:active{box-shadow:0 2px 0 #2c1fb8}
+#quizBtn{align-self:center}
+#tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#ctrls{display:none;gap:10px;justify-content:center;flex-wrap:wrap}
+#hold{position:relative;overflow:hidden;background:#fff;color:var(--deep);box-shadow:0 4px 0 #f3c4f3}
+#hold i{position:absolute;inset:0;background:var(--pink-l);transform-origin:left;transform:scaleX(0)}
+#hold.go i{transform:scaleX(1);transition:transform 1.5s linear}
+#hold span{position:relative}
+body.scared #hold{background:#2a030c;color:#ff9aac;box-shadow:0 4px 0 #ff1a3c}
+body.running #ctrls{display:flex}
+body.running .idleOnly,body.running #tools .ico:not(.safe){display:none!important}
+body.running:not(.locked) #hold{display:none}
+body.locked #go,body.locked #skip,body.locked #reset{display:none}
+body.night #time{color:#ffe6ff;text-shadow:0 3px 0 #4b3df5}body.night #chip,body.night #meta,body.night #breakRow{color:#e8c8ff}body.night #bar{background:rgba(255,255,255,.25);box-shadow:none}
+#rotate{display:none;background:var(--ink);color:#fff;font-size:13px;padding:5px 12px;border-radius:99px;align-self:center}
+@media (orientation:portrait){#app{flex-direction:column}#petCol{flex:none;display:grid;grid-template-columns:1fr 1fr;align-items:start}#care{flex-direction:row;grid-column:1/-1}.care{flex:1;justify-content:center}.care span{flex:none}#stage{flex:1;min-height:200px}#panel{flex:none}#rotate{display:block}}
+.native #fsBtn,.native #rotate{display:none!important}
+.expo #micBtn,.expo #wVoiceRow,.expo #wVoiceTip{display:none!important}
+html:not(.expo) #robotBtn{display:none}
+#robotBtn{position:absolute;right:6px;top:74px;z-index:4}
+body.running #robotBtn{display:none}
+@media (orientation:portrait){#robotBtn{top:8px}}
+/* ---- study mode: the phone IS the bunny's face ---- */
+body.locked{background:radial-gradient(ellipse at 50% 45%,#ffd2ff 0%,#ffbaff 55%,#f39cf0 100%)}
+body.locked #petCol{display:none}
+body.locked #stage{position:fixed;inset:0;z-index:0}
+body.locked #panel{position:fixed;inset:0;padding:0;pointer-events:none;z-index:5;display:block}
+body.locked #panel>*{pointer-events:auto}
+body.locked #timerBox{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));background:rgba(255,255,255,.82);border-radius:22px;padding:6px 16px 8px;box-shadow:0 4px 0 rgba(216,79,210,.35);gap:2px;min-width:150px}
+body.locked #chip{font-size:12px}
+body.locked #time{font-size:clamp(30px,9vh,46px);text-shadow:none;letter-spacing:0}
+body.locked #bar{width:100%;height:7px}
+body.locked #meta{font-size:11px;gap:8px}
+body.locked #ctrls{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}
+body.locked #tools{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom))}
+body.locked #bubble{left:max(14px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));max-width:min(var(--bubbleMax,94%),calc(100vw - 240px))}
+body.locked .desk{bottom:max(12px,env(safe-area-inset-bottom))}
+body.locked.scared{background:#1a0006}
+body.locked.scared #timerBox{background:rgba(20,0,6,.8);box-shadow:0 0 18px #ff1a3c}
+body.locked.scared #bubble{max-width:calc(100vw - 240px)}
+@media (orientation:portrait){body.locked #timerBox{left:50%;right:auto;transform:translateX(-50%);top:auto;bottom:max(70px,env(safe-area-inset-bottom))}body.locked #bubble{max-width:calc(100vw - 28px)}}
+#robotDot{position:absolute;right:3px;top:3px;width:11px;height:11px;border-radius:50%;background:#c9b3c9;border:2px solid #fff}
+#robotDot.on{background:#2fc46b}#robotDot.bad{background:#ff6a7f}
+</style>
+  <section id="panel">
+    <div id="timerBox">
+      <div id="chip">Ready to study</div>
+      <div id="timeRow"><button class="adj idleOnly" id="tMinus" aria-label="5 minutes less">−</button><div id="time">25:00</div><button class="adj idleOnly" id="tPlus" aria-label="5 minutes more">+</button></div>
+      <div id="bar"><i></i></div>
+      <div id="meta"><span id="topicTxt"></span><span id="caught"></span></div>
+    </div>
+    <div id="presets" class="idleOnly"></div>
+    <div id="breakRow" class="idleOnly"><span>Breaks</span><button class="adj" id="bMinus" aria-label="1 minute shorter break">−</button><b id="brkTxt">5 min</b><button class="adj" id="bPlus" aria-label="1 minute longer break">+</button></div>
+    <button class="btn idleOnly" id="startBtn">Start timer</button>
+    <button class="btn soft small idleOnly" id="quizBtn" hidden>Quiz me for carrots</button>
+    <div id="ctrls">
+      <button class="btn small safe" id="hold"><i></i><span>Hold to pause</span></button>
+      <button class="btn small" id="go">Pause</button>
+      <button class="btn soft small" id="skip">Skip</button>
+      <button class="btn soft small" id="reset">End</button>
+    </div>
+    <div id="tools">
+      <button class="ico safe" id="micBtn" aria-label="Voice commands" title="Voice commands"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button class="ico" id="fsBtn" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <div id="rotate">Turn your phone sideways for the big bunny</div>
+  </section>
+</div>
+<div id="flash"></div>
+<canvas id="fxc" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:25"></canvas>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:20;display:none;background:#ffe6ff;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));overflow:auto}
+.sheet.open{display:block}
+.sheet h2{font-size:clamp(24px,5vh,34px);margin:4px 0 6px;color:var(--deep);line-height:1.05}
+.sheet h3{margin:10px 0 4px;color:var(--deep);font-size:17px}
+.x{position:absolute;top:max(10px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));z-index:3}
+.card{background:#fff;border-radius:22px;padding:14px 16px;box-shadow:0 4px 0 #f3c4f3}
+.chips{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:5px 0}
+.chips span.l{font-size:14px;width:56px;color:#8a3d8a}
+.chips button{border:0;background:#fff;border-radius:99px;padding:7px 14px;min-height:40px;font-weight:600;color:var(--deep);box-shadow:0 2px 0 #f3c4f3}
+.chips button.sel{background:var(--pink);color:var(--ink);box-shadow:0 3px 0 var(--pink-d)}
+.chips button.btn{background:var(--pink);color:var(--ink);box-shadow:0 4px 0 var(--pink-d)}
+#welcome{background:radial-gradient(circle at 30% 25%,#fff4ff 0,#ffd6ff 55%,#ffbaff 100%)}
+#welcome .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;max-width:640px;margin:auto}
+#welcome ul{margin:6px 0 8px;padding-left:20px}
+#welcome li{margin:3px 0}
+#welcome label.lbl{display:block;font-weight:600;color:var(--deep);margin:6px 0 3px;font-size:15px}
+@media (max-height:520px){#welcome .card{font-size:14px;padding:10px 16px}#welcome h2{font-size:24px;margin:0 0 2px}#welcome ul{margin:3px 0 4px}#welcome li{margin:0}#welcome .chips{margin:3px 0}#welcome .chips button{min-height:36px;padding:4px 12px}#welcome .field{padding:7px 10px}}
+</style>
+<div class="sheet open" id="welcome">
+  <div class="wrap">
+    <div class="card" style="width:100%">
+      <h2 id="wTitle">Meet your study bunny</h2>
+      <ul id="wList">
+        <li>Look after your bunny on the left: feed it, let it nap, and tap it for pets. Carrots come from studying and quiz answers.</li>
+        <li>While you study, tap the screen or leave the app and the bunny turns scary, yells, and eats a carrot.</li>
+        <li id="wVoiceTip">Say <b>"I'm studying biology for 25 minutes"</b>, <b>"feed Mochi"</b>, <b>"quiz me"</b> or <b>"pause"</b>.</li>
+      </ul>
+      <div id="wNameRow"><label class="lbl" for="wName">Name your bunny</label><input class="field" id="wName" maxlength="16" value="Mochi" autocomplete="off"></div>
+      <div class="chips" id="wFocus"><span class="l">Focus</span></div>
+      <label class="chips" id="wVoiceRow" style="gap:8px"><input type="checkbox" id="wVoice" checked style="width:22px;height:22px;accent-color:#4b3df5"> Listen for voice commands</label>
+      <div class="chips" style="margin-top:6px"><button class="btn" id="letsGo" style="font-size:20px;padding:12px 30px">Let's go!</button></div>
+      <div class="note">Only your topic or link leaves the phone, so the bunny can read up on it.</div>
+    </div>
+  </div>
+</div>
+
+<style>
+#pack .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px;max-width:1100px}
+#pack label{display:block;font-weight:600;color:var(--deep);margin:8px 0 4px;font-size:15px}
+#pack textarea{min-height:110px;resize:vertical}
+#pStatus{min-height:22px;margin:8px 0;font-size:14px;color:#8a3d8a;display:flex;align-items:center;gap:8px}
+#pStatus.busy::before{content:"";width:16px;height:16px;border-radius:50%;border:3px solid #f3c4f3;border-top-color:var(--blue);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#pPreview .terms{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+#pPreview .terms b{background:var(--pink-l);color:var(--deep);border-radius:99px;padding:3px 10px;font-size:13px;font-weight:600}
+#pPreview ol{margin:4px 0;padding-left:20px;font-size:14px;line-height:1.45;-webkit-user-select:text;user-select:text}
+#pPreview li{margin:3px 0}
+#pPreview a{color:var(--deep);word-break:break-word}
+.tag{display:inline-block;font-size:12px;font-weight:600;background:#fff1d6;color:#9a5a00;border-radius:99px;padding:2px 10px}
+details summary{cursor:pointer;font-weight:600;color:var(--deep);margin-top:10px;min-height:32px}
+@media (max-width:760px){#pack .grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="sheet" id="pack">
+  <button class="ico x" id="pClose" aria-label="Close study pack"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <h2>Study topic</h2>
+  <div class="grid">
+    <div class="card">
+      <label for="pTopic">What are you studying?</label>
+      <input class="field" id="pTopic" placeholder="e.g. photosynthesis, the French Revolution" autocomplete="off">
+      <label for="pUrl">Lecture page, article or PDF link <span class="note">(optional)</span></label>
+      <input class="field" id="pUrl" type="url" placeholder="https://…" autocomplete="off" inputmode="url">
+      <details id="pNotesBox"><summary>Or paste your own notes</summary><textarea class="field" id="pNotes" placeholder="Paste a few paragraphs from your notes or textbook"></textarea></details>
+      <div class="chips" style="margin-top:10px"><button class="btn" id="pBuild">Build my study pack</button><button class="btn soft small" id="pSample">Use the sample pack</button></div>
+      <div id="pStatus" role="status"></div>
+      <div class="note">With Bunny's computer set up, a boat.dev cloud computer reads up to 3 sources through Context.dev while you study. Without it, the phone reads the single best page itself.</div>
+    </div>
+    <div class="card" id="pPreview"><p class="note">No study pack yet. Build one and your bunny will quiz you on breaks.</p></div>
+  </div>
+</div>
+
+<style>
+#quiz .wrap{max-width:820px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:10px;padding-top:44px}
+#qHead{display:flex;justify-content:space-between;align-items:center;color:#8a3d8a;font-weight:600;font-size:14px}
+#qText{font-size:clamp(18px,4.2vh,26px);line-height:1.3;color:var(--ink);font-weight:500;-webkit-user-select:text;user-select:text}
+#qText u{text-decoration:none;display:inline-block;min-width:90px;border-bottom:4px solid var(--blue);color:var(--deep);font-weight:700}
+#qOpts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#qOpts button{border:0;background:#fff;border-radius:16px;min-height:52px;padding:8px 12px;text-align:left;font-weight:600;color:var(--deep);box-shadow:0 4px 0 #f3c4f3;display:flex;gap:10px;align-items:center;font-size:16px}
+#qOpts button b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--pink-l);display:grid;place-items:center;font-size:14px}
+#qOpts button.right{background:#dff7da;box-shadow:0 4px 0 #8fd18a;color:#2c6b28}
+#qOpts button.wrong{background:#ffe0e4;box-shadow:0 4px 0 #ff8a9b;color:#a3122f}
+#qFeed{min-height:24px;font-weight:600;color:var(--deep)}
+#qSrc{font-size:12px;color:#8a3d8a}
+#qSrc a{color:inherit}
+@media (max-width:560px){#qOpts{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="sheet" id="quiz">
+  <button class="ico x" id="qClose" aria-label="Close quiz"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="wrap">
+    <div id="qHead"><span id="qProg">Question 1 of 3</span><span id="qScore">+0 carrots</span></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:12px">
+      <div id="qText"></div>
+      <div id="qOpts"></div>
+      <div id="qFeed" role="status"></div>
+      <div class="chips" style="justify-content:space-between;margin:0"><div id="qSrc"></div><button class="btn small" id="qNext" hidden>Next</button></div>
+    </div>
+  </div>
+</div>
+
+<style>
+#startSheet .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;max-width:620px;margin:auto;padding-top:20px}
+#startSheet h2{margin-top:0}
+#ssLen{margin:-2px 0 8px}
+#ssMore .field{margin-top:6px}
+#ssMore textarea{min-height:80px;resize:vertical}
+#ssGo{flex:1;font-size:19px;min-height:52px;background:var(--blue);color:#fff;box-shadow:0 4px 0 #2c1fb8}
+@media (max-height:420px){#startSheet .card{padding:10px 14px}#startSheet h2{font-size:22px}}
+</style>
+<div class="sheet" id="startSheet">
+  <button class="ico x" id="ssClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="wrap"><div class="card" style="width:100%">
+    <h2>What are you studying?</h2>
+    <div class="note" id="ssLen">25 min of focus, then a 5 min break</div>
+    <input class="field" id="ssTopic" placeholder="e.g. cell biology, the French Revolution" autocomplete="off" enterkeyhint="go">
+    <details id="ssMore"><summary>Add a lecture link or notes (optional)</summary>
+      <input class="field" id="ssUrl" type="url" placeholder="https://… lecture page, article or PDF" autocomplete="off" inputmode="url">
+      <textarea class="field" id="ssNotes" placeholder="Or paste a few paragraphs of notes"></textarea>
+    </details>
+    <div class="note" style="margin-top:8px">Your bunny reads up on it while you study, then quizzes you on breaks for carrots.</div>
+    <div class="chips" style="margin-top:10px"><button class="btn" id="ssGo">Start studying</button><button class="btn soft" id="ssSkip">Skip, no quiz</button></div>
+  </div></div>
+</div>
+
+<style>
+#robotSheet .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;max-width:560px;margin:auto;padding-top:20px}
+#robotSheet h2{margin-top:0}
+#rbStatus{font-weight:700;color:var(--deep);margin:2px 0 10px}
+#rbStatus.ok{color:#1f9a52}#rbStatus.bad{color:#d4364f}
+#rbOnRow{display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:600;color:#8a3d8a}
+#rbOnRow input{width:22px;height:22px;accent-color:#d84fd2}
+</style>
+<div class="sheet" id="robotSheet">
+  <button class="ico x" id="rbClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="wrap"><div class="card" style="width:100%">
+    <h2>Robot dog</h2>
+    <div id="rbStatus">Looking for your robot…</div>
+    <input class="field" id="rbAddr" placeholder="Leave blank to find it, or type its IP" autocomplete="off" autocapitalize="off" autocorrect="off" inputmode="url" enterkeyhint="go">
+    <div class="note" style="margin-top:6px">Your phone and the robot need the same Wi-Fi. The robot's address is in the Arduino Serial Monitor. If the robot made its own "RoboDog" network, join it and use 192.168.4.1.</div>
+    <label id="rbOnRow"><input type="checkbox" id="rbOn"> Walk when the bunny catches me</label>
+    <div class="chips" style="margin-top:10px"><button class="btn" id="rbFind">Connect</button><button class="btn soft" id="rbTest">Test walk</button><button class="btn soft" id="rbStop">Stop</button></div>
+  </div></div>
+</div>
+
+<style>
+#celebrate{position:fixed;inset:0;z-index:35;background:rgba(255,214,255,.92);display:none;align-items:center;justify-content:center;padding:16px}
+#celebrate.open{display:flex}
+#celebrate .card{max-width:520px;text-align:center}
+#celebrate h2{margin:2px 0;color:var(--deep);font-size:clamp(26px,6vh,40px)}
+#toast{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));transform:translate(-50%,-220%);visibility:hidden;background:var(--ink);color:#fff;padding:9px 18px;border-radius:16px;z-index:50;transition:transform .3s;max-width:90vw;text-align:center;font-size:15px}
+#toast.show{transform:translate(-50%,0);visibility:visible}
+</style>
+<div id="celebrate"><div class="card">
+  <h2 id="celTitle">Session complete!</h2>
+  <div id="celSub"></div>
+  <div class="chips" style="justify-content:center;margin-top:10px"><button class="btn" id="celQuiz">Quiz me for carrots</button><button class="btn" id="celLater">Yay!</button></div>
+</div></div>
+<div id="toast" role="status"></div>
+
+<script type="module">
+/* ---------- basics ---------- */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const settings=Object.assign({focus:25,brk:5,long:15,every:4,autoBreak:true,sens:2,yell:true,vibrate:true,watch:true,wake:false,readQ:true,ctxKey:'',ctxProxy:'',boatUrl:'',boatToken:'',robotAddr:'',robotLearned:'',robotOn:true},store.get('bf_settings',{}));
+const stats=Object.assign({sessions:0,minutes:0,strikes:0,carrots:3,right:0,asked:0},store.get('bf_stats',{}));
+const pet=Object.assign({name:'Mochi',full:80,happy:80,energy:80,xp:0,asleep:false,last:Date.now(),born:Date.now()},store.get('bf_pet',{}));
+let history=store.get('bf_history',[]);
+let pack=store.get('bf_pack',null);
+/* ---------- Bunny's computer: the built-in study server ----------
+   The app talks to this server out of the box. To point it somewhere else, change these two values
+   (or override them per device in Settings → Bunny's computer). The token is the server's APP_TOKEN. */
+/* filled in by App.js from the gitignored .env (EXPO_PUBLIC_BUNNY_SERVER_URL / EXPO_PUBLIC_BUNNY_TOKEN) */
+const cfgVal=v=>/^__BUNNY_/.test(v)?'':v;
+const BUNNY_SERVER={url:cfgVal('__BUNNY_SERVER_URL__'),token:cfgVal('__BUNNY_TOKEN__')};
+const serverUrl=()=>(settings.boatUrl||'').trim().replace(/\/+$/,'')||BUNNY_SERVER.url;
+const serverToken=()=>(settings.boatToken||'').trim()||BUNNY_SERVER.token;
+const saveSettings=()=>store.set('bf_settings',settings), saveStats=()=>store.set('bf_stats',stats), savePet=()=>store.set('bf_pet',pet);
+const S={quiz:true,mode:'focus',running:false,endAt:0,total:settings.focus*60000,remaining:settings.focus*60000,cycle:0,strikes:0,scared:false,lastSignal:0,lastYell:0,speaking:false,leftAt:0};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let toastT;function toast(m,ms=3400){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),ms)}
+const focusActive=()=>S.mode==='focus'&&S.running;
+const CAP=window.Capacitor,isNative=!!(CAP&&CAP.isNativePlatform&&CAP.isNativePlatform());
+const NativeSR=isNative&&CAP.Plugins?CAP.Plugins.SpeechRecognition:null;
+/* running inside Expo Go (React Native WebView)? */
+const RNW=window.ReactNativeWebView,isExpo=!!RNW;
+const postRN=m=>{try{RNW.postMessage(JSON.stringify(m))}catch(e){}};
+/* the ESP32 robot dog walks while the bunny is scary (the Expo app talks to it over Wi-Fi) */
+const robotMsg=action=>postRN({type:'robot',action,addr:(settings.robotAddr||'').trim()||settings.robotLearned||''});
+const robot=action=>{if(isExpo&&settings.robotOn)robotMsg(action)};
+let robotOk=false;
+function robotStatus(m){
+  robotOk=!!m.ok;const dot=$('#robotDot');dot.className=m.ok?'on':'bad';
+  if(m.ok&&m.url&&m.url!==settings.robotLearned){settings.robotLearned=m.url;saveSettings()}
+  const st=$('#rbStatus');
+  if(m.ok){st.className='ok';st.textContent=`Connected to ${m.url.replace('http://','')}`+(m.walking?' · walking':'')}
+  else{st.className='bad';st.textContent=m.error||"Can't find the robot. Check it's on and on the same Wi-Fi."}
+}
+function openRobot(){closeSheets();$('#rbAddr').value=settings.robotAddr||'';$('#rbOn').checked=settings.robotOn;$('#rbStatus').className='';$('#rbStatus').textContent='Looking for your robot…';$('#robotSheet').classList.add('open');robotMsg('ping')}
+const Haptics=isNative&&CAP.Plugins?CAP.Plugins.Haptics:isExpo?{notification:()=>{postRN({type:'haptic',kind:'error'});return Promise.resolve()},vibrate:()=>{postRN({type:'haptic',kind:'heavy'});return Promise.resolve()}}:null;
+if(isNative)document.documentElement.classList.add('native');
+if(isExpo)document.documentElement.classList.add('native','expo');
+let B=null; // the 3D bunny
+
+/* ---------- audio ---------- */
+let ac=null;
+function audio(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume();return ac}
+function tone(f,t0,d,type='sine',vol=.25,f2){const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,a.currentTime+t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,a.currentTime+t0+d);g.gain.setValueAtTime(.0001,a.currentTime+t0);g.gain.exponentialRampToValueAtTime(vol,a.currentTime+t0+.02);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t0+d);o.connect(g).connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+d+.05)}
+const chime=()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.12,.5,'sine',.22));
+const crunch=()=>{for(let i=0;i<4;i++)tone(180+Math.random()*140,i*.1,.06,'square',.1)};
+const squeak=()=>tone(900,0,.18,'sine',.2,1500);
+const giggle=()=>[0,1,2,3].forEach(i=>tone(1100+i*120,i*.08,.07,'triangle',.14,1300+i*120));
+const yawn=()=>tone(420,0,.9,'sine',.12,200);
+const ding=()=>{tone(880,0,.12,'triangle',.22);tone(1320,.08,.25,'triangle',.18)};
+const buzz=()=>tone(160,0,.3,'sawtooth',.12);
+const levelUp=()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.09,.35,'triangle',.2));
+function growl(){const a=audio();if(!a)return;const t=a.currentTime,ws=a.createWaveShaper(),n=2048,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i*2/n-1;c[i]=(Math.PI+300)*x/(Math.PI+300*Math.abs(x))}ws.curve=c;const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.55,t+.05);g.gain.exponentialRampToValueAtTime(.0001,t+1.3);ws.connect(g).connect(a.destination);[70,73.5,140].forEach(f=>{const o=a.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.6,t+1.2);const lfo=a.createOscillator(),lg=a.createGain();lfo.frequency.value=18;lg.gain.value=f*.25;lfo.connect(lg).connect(o.frequency);o.connect(ws);o.start(t);lfo.start(t);o.stop(t+1.35);lfo.stop(t+1.35)});for(let i=0;i<4;i++)tone(i%2?740:1100,.05+i*.16,.14,'square',.09)}
+
+/* ---------- speech out ---------- */
+let voices=[];const loadVoices=()=>{try{voices=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang))}catch(e){}};
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function say(text,style='cute'){
+  if(!('speechSynthesis' in window))return;
+  if(style==='scary'&&!settings.yell)return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);
+    const v=voices.find(v=>/female|samantha|karen|zira|google us/i.test(v.name))||voices[0];if(v)u.voice=v;
+    if(style==='scary'){u.pitch=.1;u.rate=.95;u.volume=1}else{u.pitch=1.75;u.rate=1.05;u.volume=.9}
+    S.speaking=true;if(NativeSR&&micOn)pauseNativeMic();
+    u.onend=u.onerror=()=>setTimeout(()=>{S.speaking=false;if(NativeSR&&micOn)nativeListen()},450);speechSynthesis.speak(u)}catch(e){S.speaking=false}
+}
+
+/* ---------- pet: stats, mood, levels ---------- */
+const STAGES=[[1,'Baby bun'],[3,'Study bun'],[5,'Honor bun'],[8,'Professor bun'],[12,'Legendary bun']];
+const xpNeed=l=>Math.round(30*Math.pow(l,1.35));
+function levelOf(xp){let l=1,need=xpNeed(1),acc=0;while(xp>=acc+need){acc+=need;l++;need=xpNeed(l)}return{level:l,into:xp-acc,need}}
+const stageName=l=>STAGES.filter(s=>l>=s[0]).pop()[1];
+function gainXP(n){const before=levelOf(pet.xp).level;pet.xp+=n;savePet();const L=levelOf(pet.xp);if(L.level>before){levelUp();confetti();bubble(`I grew! Level ${L.level}: ${stageName(L.level)}!`,6000);say(`Yay! I'm level ${L.level} now!`);B&&B.hop();if(L.level===3)toast('New look unlocked: blue bow');if(L.level===8)toast('New look unlocked: graduation cap')}renderPet()}
+function addCarrots(n){stats.carrots=Math.max(0,stats.carrots+n);saveStats();const c=$('#carrots');c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump');renderPet()}
+function nudge(k,v){pet[k]=clamp(pet[k]+v,0,100);savePet();renderPet()}
+function decay(){
+  const now=Date.now(),h=(now-pet.last)/3600000;if(h<=0)return;pet.last=now;
+  pet.full=clamp(pet.full-6*h,0,100);
+  pet.happy=clamp(pet.happy-(pet.full<25?6:3)*h,0,100);
+  if(pet.asleep){pet.energy=clamp(pet.energy+40*h,0,100);if(pet.energy>=100){pet.asleep=false;bubble(`${pet.name} woke up refreshed!`,5000)}}
+  else pet.energy=clamp(pet.energy-(focusActive()?3:4.5)*h,0,100);
+  savePet();
+}
+function mood(){if(S.scared)return'scary';if(pet.asleep)return'asleep';if(pet.full<20)return'hungry';if(pet.energy<15)return'sleepy';if(pet.happy<25)return'sad';return'happy'}
+const MOOD_LINES={hungry:["My tummy is rumbling...","Carrot, please?","So... hungry..."],sleepy:["I'm sooo sleepy","Can we nap?","*yawn*"],sad:["I miss you... pet me?","Feeling a bit lonely","Study with me?"],happy:["Hi! Ready to study together?","Tap me for a pet!","Let's learn something cool","I believe in you!"]};
+function renderPet(){
+  const L=levelOf(pet.xp);
+  $('#petName').textContent=pet.name;$('#petStage').textContent=`Lv ${L.level} · ${stageName(L.level)}`;
+  $('#xpBar b').style.width=(100*L.into/L.need)+'%';
+  $('#carrotN').textContent=stats.carrots;$('#feedN').textContent=stats.carrots;
+  [['mFull','full'],['mHappy','happy'],['mEnergy','energy']].forEach(([id,k])=>{const m=$('#'+id);m.querySelector('b').style.width=pet[k]+'%';m.classList.toggle('low',pet[k]<25)});
+  $('#napTxt').textContent=pet.asleep?'Wake':'Nap';
+  document.body.classList.toggle('asleep',pet.asleep);
+  document.body.classList.toggle('night',pet.asleep&&!S.scared);
+  if(B){B.setStage(L.level);B.setSleeping(pet.asleep&&!S.scared);const m=mood();B.setMood(m==='hungry'?'hungry':m==='sad'?'sad':m==='sleepy'?'sleepy':'smile');B.setStudying(focusActive()||document.body.classList.contains('reading'));B.setLowPower(focusActive()&&!S.scared)}
+}
+setInterval(()=>{decay();renderPet();placeZzz()},5000);
+setInterval(()=>{if(S.running||S.scared||pet.asleep)return;const m=mood();if(m!=='happy'||Math.random()<.4)bubble(pick(MOOD_LINES[m]||MOOD_LINES.happy))},30000);
+
+/* ---------- bubble + fx ---------- */
+let bubbleT;
+function bubble(t,hold){$('#bubble').textContent=t;clearTimeout(bubbleT);if(hold)bubbleT=setTimeout(()=>bubble(idleLine()),hold)}
+const term=()=>pack&&pack.terms&&pack.terms.length?pick(pack.terms):(pack?pack.topic:'');
+function focusLine(){
+  const base=["I'm watching... stay focused!","Eyes on your notes","You've got this!","Studying makes me grow!","So proud of you right now"];
+  if(!pack)return pick(base);const t=term(),f=pack.facts&&pack.facts.length?pick(pack.facts):'';
+  return pick([...base,`Thinking about ${t}? Good.`,`Quiz on ${t} later!`,f&&f.length<=70?`Remember: ${f}`:`Focus on ${t}!`]);
+}
+function idleLine(){
+  if(pet.asleep)return`${pet.name} is napping. Shh...`;
+  if(S.mode!=='focus'&&S.running)return'Break time! Carrot, please?';
+  if(S.running)return focusLine();
+  if(S.remaining<S.total&&S.mode==='focus')return'Paused. Back soon?';
+  const m=mood();return pick(MOOD_LINES[m]||MOOD_LINES.happy);
+}
+const HEART='<svg viewBox="0 0 24 24"><path d="M12 21C5 16 2 12.5 2 8.6 2 5.5 4.5 3 7.5 3c1.9 0 3.5 1 4.5 2.5C13 4 14.6 3 16.5 3 19.5 3 22 5.5 22 8.6 22 12.5 19 16 12 21z" fill="#ff5fd0" stroke="#fff" stroke-width="1.5"/></svg>';
+const CARROT='<svg viewBox="0 0 40 40"><path d="M14 13 C10 6 13 2 17 8 C17 1 22 1 21 9 C25 4 29 7 22 13Z" fill="#4f9a4a"/><path d="M11 14 C16 9 23 11 26 16 L35 37 C25 33 15 25 11 14Z" fill="#ff8a2a"/></svg>';
+function popFx(x,y,svg=HEART,n=1){const st=$('#stage');for(let i=0;i<n;i++){const d=document.createElement('div');d.className='fx';d.innerHTML=svg;d.style.left=(x+(Math.random()-.5)*50)+'px';d.style.top=(y+(Math.random()-.5)*30)+'px';d.style.animationDelay=(i*.12)+'s';st.appendChild(d);setTimeout(()=>d.remove(),1600+i*120)}}
+function headPos(){if(B){const p=B.headScreenPos();return p}const r=$('#stage').getBoundingClientRect();return{x:r.width/2,y:r.height*.3}}
+function sizeBubble(){try{const st=$('#stage').getBoundingClientRect();const right=document.documentElement.clientWidth-Math.max(12,parseFloat(getComputedStyle($('#app')).paddingRight)||12);$('#bubble').style.setProperty('--bubbleMax',Math.max(200,right-st.left-4)+'px')}catch(e){}}
+addEventListener('resize',sizeBubble);setTimeout(sizeBubble,50);
+function placeZzz(){const z=$('#zzz'),p=headPos();z.style.left=(p.x+40)+'px';z.style.top=Math.max(30,p.y-10)+'px'}
+const fxc=$('#fxc'),fxx=fxc.getContext('2d');
+function heartP(c,x,y,s){c.beginPath();c.moveTo(x,y+s*.35);c.bezierCurveTo(x-s*.65,y-s*.05,x-s*.35,y-s*.62,x,y-s*.2);c.bezierCurveTo(x+s*.35,y-s*.62,x+s*.65,y-s*.05,x,y+s*.35);c.fill()}
+function carrotP(c,x,y,s,r){c.save();c.translate(x,y);c.rotate(r);c.fillStyle='#ff8a2a';c.beginPath();c.moveTo(-s*.25,-s*.5);c.lineTo(s*.25,-s*.5);c.lineTo(0,s*.6);c.fill();c.fillStyle='#4f9a4a';c.fillRect(-s*.15,-s*.75,s*.3,s*.28);c.restore()}
+function confetti(){fxc.width=innerWidth;fxc.height=innerHeight;const P=Array.from({length:80},(_,i)=>({x:Math.random()*fxc.width,y:-20-Math.random()*fxc.height*.5,v:2+Math.random()*3,s:10+Math.random()*14,w:Math.random()*6.3,k:i%3===0,c:['#ffbaff','#ff5fd0','#4b3df5','#fff'][i%4]}));const t0=performance.now();
+  (function f(t){fxx.clearRect(0,0,fxc.width,fxc.height);P.forEach(p=>{p.y+=p.v;p.w+=.05;if(p.k)carrotP(fxx,p.x+Math.sin(p.w)*20,p.y,p.s*1.4,p.w);else{fxx.fillStyle=p.c;heartP(fxx,p.x+Math.sin(p.w)*20,p.y,p.s)}});if(t-t0<3500)requestAnimationFrame(f);else fxx.clearRect(0,0,fxc.width,fxc.height)})(t0)}
+
+/* ---------- care actions ---------- */
+function busyCheck(){if(focusActive()){signal('touch');return true}return false}
+function feed(){
+  if(busyCheck())return;
+  if(pet.asleep){bubble(`Shh... ${pet.name} is sleeping`,3000);return}
+  if(stats.carrots<1){bubble('No carrots left! Study or ace a quiz to earn more.',5000);say("We're out of carrots! Let's study to earn some.");return}
+  if(pet.full>=95){bubble("I'm stuffed! Maybe later.",3500);B&&B.wiggle();return}
+  addCarrots(-1);bubble('Nom nom nom!',3000);
+  const done=()=>{crunch();nudge('full',22);nudge('happy',4);gainXP(1);const p=headPos();popFx(p.x,p.y+40,HEART,2)};
+  if(B)B.feed(done);else done();
+}
+function nap(){
+  if(busyCheck())return;
+  if(pet.asleep){pet.asleep=false;savePet();bubble(pet.energy<60?'Mmm... five more minutes...':'Good morning!',3500);B&&B.hop();renderPet();return}
+  if(pet.energy>=95){bubble("I'm not sleepy at all!",3000);return}
+  pet.asleep=true;savePet();yawn();bubble('Nighty night...',3000);renderPet();placeZzz();
+}
+function petTap(x,y,part){
+  if(focusActive()){signal('touch');return}
+  if(pet.asleep){bubble('Zzz... *mumbles*',2500);return}
+  squeak();popFx(x,y,HEART,part==='head'?2:1);B&&(Math.random()<.5?B.wave():B.hop());
+  if(!petTap.cool||Date.now()-petTap.cool>4000){petTap.cool=Date.now();nudge('happy',3)}
+  bubble(pick(['Hehe!','That tickles!','I love pets!','Again!',`${pet.name} is happy!`]),2500);
+}
+function howAreYou(){const m=mood();const t={hungry:"I'm hungry. Could I have a carrot?",sleepy:"I'm really sleepy. Can we nap?",sad:"I'm a little sad. Pet me or study together?",asleep:"Zzz",scary:'',happy:`I'm great! I'm level ${levelOf(pet.xp).level} and I have ${stats.carrots} carrots.`}[m];bubble(t,5000);say(t)}
+
+/* ---------- timer ---------- */
+const fmt=ms=>{const s=Math.ceil(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+function fmtMin(min){if(min<1)return Math.round(min*60)+' seconds';const h=Math.floor(min/60),m=Math.round(min%60);const p=[];if(h)p.push(h+(h>1?' hours':' hour'));if(m)p.push(m+(m>1?' minutes':' minute'));return p.join(' and ')}
+function render(){
+  const b=document.body;b.classList.toggle('running',S.running||S.remaining<S.total);const wasLocked=b.classList.contains('locked');b.classList.toggle('locked',focusActive());
+  if(wasLocked!==focusActive()){B&&B.setFace(focusActive());requestAnimationFrame(sizeBubble)}
+  const fresh=S.remaining>=S.total;
+  $('#chip').textContent=S.mode==='focus'?(S.running?'Studying together':fresh?'Ready to study':'Paused'):(S.mode==='long'?'Long break':'Break time')+(S.running?'':' · paused');
+  $('#go').textContent=S.running?'Pause':'Resume';
+  $('#caught').textContent=S.mode==='focus'&&(S.running||!fresh)?`Caught ${S.strikes}×`:'';
+  const tt=(typeof job!=='undefined'&&jobBusy())?job.topic:pack?pack.topic:'';
+  $('#topicTxt').textContent=tt&&S.quiz&&(S.running||!fresh)?`Topic: ${tt}`:'';
+  renderTime();renderPet();if(typeof renderAdjust==='function')renderAdjust();
+}
+function renderTime(){$('#time').textContent=fmt(S.remaining);$('#bar i').style.width=(100*(1-S.remaining/S.total))+'%';document.title=(S.running?fmt(S.remaining)+' · ':'')+'Bunny Focus'}
+function loadMode(m,min){S.mode=m;S.running=false;const mins=min??(m==='focus'?settings.focus:m==='long'?settings.long:settings.brk);S.total=S.remaining=Math.max(5000,mins*60000);if(m==='focus')S.strikes=0;unscare();bubble(idleLine());render()}
+function start(){
+  if(S.running)return;audio();
+  if(S.mode==='focus'&&pet.asleep){pet.asleep=false;savePet();bubble(`${pet.name} woke up to study with you!`,4000)}
+  if(S.mode==='focus'&&S.remaining>=S.total)S.strikes=0;
+  S.endAt=Date.now()+S.remaining;S.running=true;
+  if(S.mode==='focus')wake();
+  bubble(idleLine());render();
+}
+function pause(){if(!S.running)return;S.remaining=Math.max(0,S.endAt-Date.now());S.running=false;unscare();bubble(idleLine());render()}
+function reset(){const wasFocus=S.mode==='focus'&&S.remaining<S.total;loadMode('focus');if(wasFocus)autoQuiz()}
+function skip(){if(S.mode==='focus'){S.cycle++;loadMode(S.cycle%settings.every===0?'long':'break');start();autoQuiz()}else loadMode('focus')}
+function userPause(){if(!S.running)return;pause();if(S.mode==='focus')autoQuiz()}
+/* pop the quiz up on its own on breaks, pauses, skips and ends */
+function quizReady(){return!!(S.quiz&&pack&&pack.cards&&pack.cards.length&&!(typeof jobBusy==='function'&&jobBusy()&&job.topic.toLowerCase()!==pack.topic.toLowerCase()))}
+function autoQuiz(){
+  if(!S.quiz||focusActive())return false;
+  if($('#quiz').classList.contains('open'))return true;
+  if(quizReady()){setTimeout(()=>{if(!focusActive()&&!$('#quiz').classList.contains('open'))openQuiz()},600);return true}
+  if(typeof jobBusy==='function'&&jobBusy()){S.wantQuiz=true;bubble('Your quiz is almost ready...',4000)}
+  return false;
+}
+function study(){if(S.running)return;if(S.mode!=='focus')loadMode('focus');start();say(pack&&S.quiz?`Let's study ${pack.topic} together!`:"Let's study together! I'm watching.")}
+/* one Start button: ask the topic first (or skip the quiz) */
+function openStart(){
+  if(S.running)return;closeSheets();
+  $('#ssTopic').value=pack?pack.topic:'';$('#ssUrl').value='';$('#ssNotes').value='';$('#ssMore').open=false;
+  $('#ssLen').textContent=`${settings.focus} min of focus, then a ${settings.brk} min break`;
+  $('#startSheet').classList.add('open');setTimeout(()=>{try{$('#ssTopic').focus()}catch(e){}},60);
+}
+function startFromSheet(withQuiz){
+  const t=$('#ssTopic').value.trim(),u=$('#ssUrl').value.trim(),n=$('#ssMore').open?$('#ssNotes').value.trim():'';
+  if(withQuiz&&!t&&!u&&!n){$('#ssTopic').focus();$('#ssTopic').placeholder='Type a topic, or tap Skip';return}
+  $('#startSheet').classList.remove('open');S.quiz=withQuiz;
+  if(withQuiz&&(!pack||t.toLowerCase()!==pack.topic.toLowerCase()||u||n))studyTopic(t,u,n);
+  study();
+}
+$('#ssGo').onclick=()=>startFromSheet(true);$('#ssSkip').onclick=()=>startFromSheet(false);
+$('#ssTopic').addEventListener('keydown',e=>{if(e.key==='Enter')startFromSheet(true)});
+/* timer length, right on the home screen */
+const PRESETS=[15,25,45,60];
+$('#presets').innerHTML=PRESETS.map(v=>`<button data-v="${v}">${v} min</button>`).join('');
+function canAdjust(){return!S.running&&S.remaining>=S.total}
+function setFocusLen(v){if(!canAdjust())return;settings.focus=clamp(v,5,180);saveSettings();loadMode('focus')}
+function setBreakLen(v){if(!canAdjust())return;settings.brk=clamp(v,1,30);saveSettings();if(S.mode!=='focus')loadMode(S.mode);renderAdjust()}
+$('#tMinus').onclick=()=>setFocusLen(settings.focus-5);$('#tPlus').onclick=()=>setFocusLen(settings.focus<5?5:settings.focus+5);
+$('#presets').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setFocusLen(+b.dataset.v)});
+$('#bMinus').onclick=()=>setBreakLen(settings.brk-1);$('#bPlus').onclick=()=>setBreakLen(settings.brk+1);
+function renderAdjust(){
+  $$('#presets button').forEach(b=>b.classList.toggle('sel',+b.dataset.v===settings.focus));
+  $('#brkTxt').textContent=`${settings.brk} min`;
+  $('#quizBtn').hidden=!(pack&&pack.cards&&pack.cards.length&&S.quiz!==false);
+}
+setInterval(()=>{if(S.running){S.remaining=Math.max(0,S.endAt-Date.now());if(S.remaining<=0){S.running=false;complete()}}renderTime();if(S.scared&&(Date.now()-S.lastSignal>1200||!focusActive()))unscare()},250);
+function complete(){
+  if(S.mode==='focus'){
+    const min=Math.round(S.total/60000),earned=3+(S.strikes===0?2:0);
+    stats.sessions++;stats.minutes+=min;saveStats();addCarrots(earned);
+    nudge('happy',15);nudge('energy',-6);gainXP(Math.max(5,min));
+    history.unshift({at:Date.now(),topic:pack?pack.topic:'',min,strikes:S.strikes,right:0,asked:0,src:pack&&pack.source?pack.source:null});
+    history=history.slice(0,60);store.set('bf_history',history);
+    S.cycle++;const isLong=S.cycle%settings.every===0;
+    chime();confetti();B&&B.hop();
+    loadMode(isLong?'long':'break');
+    if(settings.autoBreak)start();
+    if(S.quiz&&(quizReady()||(typeof jobBusy==='function'&&jobBusy()))){
+      toast(`${S.strikes?'Session complete!':'Perfect focus!'} +${earned} carrots, +${Math.max(5,min)} XP`,4500);
+      say(S.strikes?'Session done! Quiz time!':'Perfect focus! Quiz time!');
+      autoQuiz();return;
+    }
+    $('#celTitle').textContent=S.strikes?'Session complete!':'Perfect focus!';
+    $('#celSub').textContent=`${min} minutes${pack?' of '+pack.topic:''} done. +${earned} carrots${S.strikes?'':' (2 bonus for not getting caught)'} and +${Math.max(5,min)} XP for ${pet.name}. ${S.quiz?'':'Tell me your topic next time and I\'ll quiz you on breaks for carrots.'}`;
+    const waiting=typeof jobBusy==='function'&&jobBusy();$('#celQuiz').hidden=true;if(waiting)$('#celSub').textContent+=` Bunny's computer is still finishing your quiz; I'll tell you when it's ready.`;
+    $('#celebrate').classList.add('open');
+    say('Yay! You did it! Can I have a carrot?');
+  }else{chime();loadMode('focus');say('Break is over! Ready to study again?');toast('Break is over. Tap Start timer when you\'re ready.')}
+}
+let wl=null;async function wake(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}}catch(e){}}
+
+/* ---------- getting caught (touch, pick-up, leaving the app) ---------- */
+const YELLS={touch:["NO TAPPING! BACK TO WORK!","PUT. IT. DOWN.","STOP POKING ME AND STUDY!","HANDS OFF THE PHONE!"],move:["WHO PICKED ME UP?! GO STUDY!","PUT ME DOWN AND FOCUS!"],left:["WHERE DID YOU GO?! BACK TO STUDYING!","NO SNEAKING OFF! STUDY!"]};
+const TOPIC_YELLS=[t=>`PUT IT DOWN! ${t} WON'T LEARN ITSELF!`,t=>`${t}. NOW. NOT YOUR PHONE.`,t=>`YOU THINK YOU KNOW ${t}?! THEN WHY ARE YOU TOUCHING ME?!`,t=>`BACK TO ${t}! I'M EATING YOUR CARROT!`];
+function yell(kind){
+  const t=term();const line=(t&&Math.random()<.6)?pick(TOPIC_YELLS)(t.toUpperCase()):pick(YELLS[kind]||YELLS.touch);
+  S.lastYell=Date.now();bubble(line);say(line.toLowerCase(),'scary');const f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');
+}
+function setScaredLook(on){document.body.classList.toggle('scared',on);B&&B.setScary(on);renderPet();robot(on?'walk':'stop')}
+function signal(kind){
+  if(!focusActive()||!settings.watch)return;
+  S.lastSignal=Date.now();
+  if(!S.scared){S.scared=true;S.strikes++;stats.strikes++;saveStats();setScaredLook(true);growl();setTimeout(crunch,900);if(stats.carrots>0)addCarrots(-1);nudge('happy',-10);
+    if(settings.vibrate){if(Haptics){Haptics.notification({type:'ERROR'}).catch(()=>{});setTimeout(()=>Haptics.vibrate({duration:600}).catch(()=>{}),350)}else if(navigator.vibrate)navigator.vibrate([300,100,300,100,500])}
+    yell(kind);render()}
+  else if(Date.now()-S.lastYell>4500){yell(kind);robot('walk')}
+}
+function unscare(){if(!S.scared&&!document.body.classList.contains('scared'))return;S.scared=false;setScaredLook(false);render();if(focusActive())bubble("Good. Now back to work.",4000)}
+function testScare(){closeSheets();S.scared=true;setScaredLook(true);growl();yell('touch');setTimeout(()=>{S.scared=false;setScaredLook(false);bubble(idleLine());render()},3200)}
+const SHAKE_TH={1:5,2:3,3:1.8};let mBase=null;
+function onMotion(e){const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;const v=[a.x,a.y,a.z];if(!mBase){mBase=v;return}const d=Math.hypot(v[0]-mBase[0],v[1]-mBase[1],v[2]-mBase[2]);mBase=mBase.map((b,i)=>b*.9+v[i]*.1);if(d>SHAKE_TH[settings.sens])signal('move')}
+async function enableMotion(){if(isExpo)return;try{if(typeof DeviceMotionEvent!=='undefined'&&DeviceMotionEvent.requestPermission){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted')return}window.addEventListener('devicemotion',onMotion)}catch(e){}}
+document.addEventListener('pointerdown',e=>{if(focusActive()&&!e.target.closest('.safe'))signal('touch')},true);
+/* messages from the Expo app: phone picked up, app left / returned */
+window.__bunnyNative=m=>{
+  if(!m)return;
+  if(m.type==='robotStatus'){robotStatus(m);return}
+  else if(m.type==='left'){if(focusActive())S.leftAt=Date.now()}
+  else if(m.type==='returned'){decay();renderPet();if(S.leftAt&&focusActive()){S.leftAt=0;setTimeout(()=>signal('left'),300)}S.leftAt=0}
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){B&&B.pause(true);if(focusActive())S.leftAt=Date.now()}else{B&&B.pause(false);wl=null;if(S.running)wake();decay();renderPet();if(S.leftAt&&focusActive()){S.leftAt=0;setTimeout(()=>signal('left'),300)}S.leftAt=0}});
+let holdT;const hold=$('#hold');
+hold.addEventListener('pointerdown',()=>{hold.classList.add('go');holdT=setTimeout(()=>{hold.classList.remove('go');if(!(S.quiz&&pack))say('Okay, paused.');userPause()},1500)});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>hold.addEventListener(ev,()=>{clearTimeout(holdT);hold.classList.remove('go')}));
+
+/* ---------- Context.dev ---------- */
+async function ctx(path,body,ms=35000){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms);
+  const proxy=settings.ctxProxy.trim().replace(/\/+$/,'')||(settings.ctxKey.trim()?'':serverUrl());
+  const url=proxy?`${proxy}/${path}`:`https://api.context.dev/v1/${path}`;
+  const headers={'Content-Type':'application/json'};if(proxy)headers['X-Bunny-Token']=serverToken();else if(settings.ctxKey.trim())headers.Authorization='Bearer '+settings.ctxKey.trim();
+  try{
+    const r=await fetch(url,{method:'POST',headers,body:JSON.stringify(body),signal:ctl.signal});
+    const j=await r.json().catch(()=>null);
+    if(!r.ok)throw new Error((j&&j.message)||`Context.dev answered ${r.status}`);
+    return j;
+  }catch(e){if(e.name==='AbortError')throw new Error('Context.dev took too long');if(e instanceof TypeError)throw new Error("Couldn't reach Context.dev from this browser (network or CORS). Try the proxy in settings, or paste notes.");throw e}
+  finally{clearTimeout(tm)}
+}
+const hasKey=()=>true; // the built-in server holds the Context.dev key
+function bestResult(results){
+  const rank=u=>/wikipedia\.org/.test(u)?0:/\.edu\b|khanacademy|britannica|openstax|libretexts|nationalgeographic|bbc\.co\.uk\/bitesize/.test(u)?1:/youtube|reddit|quora|tiktok|instagram|facebook|pinterest|amazon/.test(u)?9:5;
+  return [...results].filter(r=>r&&r.url).sort((a,b)=>rank(a.url)-rank(b.url))[0];
+}
+async function aiPack(topic,url){
+  const j=await ctx('web/answers',{mode:'fast',
+    task:`${url?`Read ${url}. `:''}Create a study pack for a student studying "${topic}"${url?' based on that page':' using reliable educational sources'}. Give 8 key facts (one short sentence each), 10 key terms, and 8 multiple-choice quiz questions, each with one correct answer and 3 plausible wrong answers of similar length.`,
+    json_format:{topic:'',facts:[''],terms:[''],quiz:[{question:'',answer:'',wrong:['','','']}]},
+    timeoutOpts:{milliseconds:30000,behavior:'return-partial'}},45000);
+  const c=j&&j.json_content;if(!c||!Array.isArray(c.quiz))throw new Error('No quiz came back');
+  const cards=c.quiz.filter(q=>q&&q.question&&q.answer&&Array.isArray(q.wrong)&&q.wrong.filter(Boolean).length>=2).map(q=>({q:q.question,a:q.answer,wrong:q.wrong.filter(Boolean).slice(0,3)}));
+  if(cards.length<3)throw new Error('Not enough questions came back');
+  const src=j.sources&&j.sources[0];
+  return{topic:c.topic||topic,terms:(c.terms||[]).filter(Boolean).slice(0,14),facts:(c.facts||[]).filter(Boolean).slice(0,10),cards,via:'Context.dev Answers',source:src?{url:src,title:src.replace(/^https?:\/\/(www\.)?/,'').split('/')[0]}:null,sources:j.sources||[]};
+}
+/* local study-pack extraction from markdown/plain text */
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const wordRe=(t,f='i')=>new RegExp('(^|[^A-Za-z0-9])('+reEsc(t)+')(?=[^A-Za-z0-9]|$)',f);
+const hasWord=(s,t)=>wordRe(t).test(s);
+function strip(s){return s.replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/\[(\d+|[a-z]|citation needed|edit)\]/gi,'').replace(/<[^>]+>/g,' ').replace(/[*`]|(^|\s)_|_(\s|$)/g,'$1$2').replace(/\s+/g,' ').trim()}
+const STOP=/^(The|A|An|In|On|At|It|Its|This|These|Those|They|Their|There|However|For|When|While|As|By|From|With|During|After|Before|Although|Some|Many|Most|Also|But|And|Or|If|Because|Since|Such|Each|Both|One|Two|Three|We|You|He|She|His|Her|Our|What|Which|Who|How|Why|Where|Then|Thus|Other|All|More|Not|No|See|Retrieved|Archived|January|February|March|April|May|June|July|August|September|October|November|December)$/;
+const BADHEAD=/^(see also|references|external links|further reading|notes|contents|overview|introduction|bibliography|sources|citations|navigation|footnotes|works cited|summary|related|share|comments)$/i;
+function extractPack(raw,topic){
+  const lines=raw.split(/\n+/),heads=[],bolds=[],paras=[];
+  for(let L of lines){L=L.trim();if(!L)continue;const h=L.match(/^#{1,4}\s+(.+)/);if(h){heads.push(strip(h[1]));continue}if(/^\|/.test(L)||/^[-*_]{3,}$/.test(L))continue;(L.match(/\*\*([^*]{3,40})\*\*/g)||[]).forEach(b=>bolds.push(strip(b)));paras.push(strip(L.replace(/^[-*+]\s+|^\d+[.)]\s+/,'')))}
+  const text=paras.filter(p=>p.split(' ').length>5).join(' ');
+  const sents=(text.match(/[^.!?]+[.!?]+(\s|$)/g)||[]).map(s=>s.trim()).filter(s=>s.length>=50&&s.length<=240&&/^[A-Z"(]/.test(s)&&!/https?:|www\.|\||©|cookie|subscribe|sign in|log in|click|newsletter|ISBN|doi:|Retrieved|\bpp?\. \d/i.test(s));
+  let terms=[...bolds,...heads].map(t=>t.replace(/[:.]$/,'').trim());
+  for(const s of sents){const m=s.match(/^(?:The |A |An )?([A-Za-z][A-Za-z0-9\-' ]{2,38}?)\s(?:is|are|refers to|means|was|were)\s/);if(m&&m[1].split(' ').length<=4&&!STOP.test(m[1].split(' ')[0]))terms.push(m[1])}
+  const caps={};(text.match(/\b[A-Z][a-z]{2,}(?:\s+(?:of\s+)?[A-Z][a-z]+){0,2}\b/g)||[]).forEach(c=>{if(!STOP.test(c.split(' ')[0]))caps[c]=(caps[c]||0)+1});
+  Object.entries(caps).filter(([,n])=>n>=2).sort((a,b)=>b[1]-a[1]).slice(0,16).forEach(([c])=>terms.push(c));
+  const lc={};text.toLowerCase().replace(/\b[a-z][a-z-]{5,}\b/g,w=>{lc[w]=(lc[w]||0)+1;return w});
+  const common=/^(because|between|through|however|another|without|including|important|different|example|several|usually|called|become|within|around|people|number|during|process|system|levels|amounts|always|something|although|therefore|whether|rather|should|would|could|before|after|either|others|really|things|thing|general|certain|various|without|toward|towards|itself|themselves|further|described|considered|produced|used|known|first|second|third)$/;
+  Object.entries(lc).filter(([w,n])=>n>=3&&!common.test(w)).sort((a,b)=>b[1]-a[1]).slice(0,12).forEach(([w])=>terms.push(w));
+  const seen=new Set();
+  terms=terms.filter(t=>{if(!t||t.length<3||t.length>40||t.split(' ').length>4||BADHEAD.test(t)||STOP.test(t))return false;const k=t.toLowerCase(),tp=topic.toLowerCase().replace(/^the /,'');if(seen.has(k)||k===tp||k.replace(/^the /,'')===tp)return false;seen.add(k);return sents.some(s=>hasWord(s,t))});
+  const score=s=>(/\b(is|are|refers to|means|called|known as|consists of|produces|causes|converts|occurs|results in|defined as)\b/.test(s)?2:0)+(/^(It|This|These|They|He|She|That|Such|Its|Their)\b/.test(s)?-4:0)+(s.length<160?1:0);
+  const ranked=sents.map(s=>({s,v:score(s)})).sort((a,b)=>b.v-a.v);
+  const cards=[],usedA=new Set(),usedS=new Set();
+  for(const{s,v}of ranked){
+    if(cards.length>=10)break;if(v<0||usedS.has(s))continue;
+    const cands=terms.filter(t=>hasWord(s,t)&&!usedA.has(t.toLowerCase())).sort((a,b)=>b.length-a.length);
+    const t=cands[0];if(!t)continue;
+    const others=terms.filter(o=>o.toLowerCase()!==t.toLowerCase()&&!hasWord(s,o)&&!hasWord(o,t)&&!hasWord(t,o));
+    if(others.length<3)continue;
+    const near=others.sort((a,b)=>Math.abs(a.length-t.length)-Math.abs(b.length-t.length)).slice(0,6);
+    const blanked=s.replace(new RegExp(wordRe(t).source,'gi'),'$1_____');
+    cards.push({q:blanked,a:t,wrong:shuffle(near).slice(0,3)});usedA.add(t.toLowerCase());usedS.add(s);
+  }
+  const facts=ranked.filter(x=>x.v>=1).slice(0,8).map(x=>x.s);
+  return{terms:terms.slice(0,14),facts,cards};
+}
+const SAMPLE={topic:'Photosynthesis',via:'Sample pack',source:{url:'https://en.wikipedia.org/wiki/Photosynthesis',title:'Wikipedia: Photosynthesis'},
+  terms:['chlorophyll','chloroplasts','Calvin cycle','glucose','stomata','light-dependent reactions','carbon dioxide','ATP'],
+  facts:['Photosynthesis turns light energy into chemical energy stored in sugar.','Chlorophyll absorbs mostly red and blue light and reflects green.','The light-dependent reactions happen in the thylakoid membranes.','The Calvin cycle uses ATP and NADPH to fix carbon dioxide into sugar.','Oxygen released by plants comes from splitting water molecules.','Stomata are tiny pores that let carbon dioxide into the leaf.'],
+  cards:[{q:'The green pigment that absorbs light for photosynthesis is _____.',a:'chlorophyll',wrong:['keratin','melanin','hemoglobin']},{q:'Photosynthesis takes place inside organelles called _____.',a:'chloroplasts',wrong:['mitochondria','ribosomes','vacuoles']},{q:'The _____ uses ATP and NADPH to turn carbon dioxide into sugar.',a:'Calvin cycle',wrong:['Krebs cycle','urea cycle','nitrogen cycle']},{q:'The oxygen plants release comes from splitting _____.',a:'water',wrong:['glucose','carbon dioxide','starch']},{q:'Carbon dioxide enters a leaf through tiny pores called _____.',a:'stomata',wrong:['xylem','root hairs','cuticles']},{q:'The light-dependent reactions happen in the _____ membranes.',a:'thylakoid',wrong:['nuclear','plasma','cell wall']},{q:'The main sugar made by photosynthesis is _____.',a:'glucose',wrong:['sucrose','lactose','cellulose']}]};
+let building=false;
+function pStatus(t,busy){const s=$('#pStatus');s.textContent=t;s.classList.toggle('busy',!!busy)}
+async function buildPack(topic,url,notes){
+  topic=(topic||'').trim();url=(url||'').trim();notes=(notes||'').trim();
+  if(!topic&&!url&&!notes){pStatus('Type a topic, add a link, or paste notes first.');return false}
+  if(!topic)topic=url?url.replace(/^https?:\/\/(www\.)?/,'').split(/[/?#]/)[0]:'my notes';
+  if(building)return false;building=true;renderJob();$('#pBuild').disabled=true;
+  bubble(`Reading up on ${topic}...`);
+  try{
+    let p=null;
+    if(notes){pStatus('Reading your notes…',true);const e=extractPack(notes,topic);if(e.cards.length<3)throw new Error("Those notes are a bit short for quiz questions. Paste a few more paragraphs.");p={topic,...e,via:'Your notes',source:null}}
+    else{
+      if(url&&!/^https?:\/\//i.test(url))url='https://'+url;
+      if(hasKey()){try{pStatus('Asking Context.dev to research and write questions…',true);p=await aiPack(topic,url)}catch(e){console.warn('answers',e);pStatus('AI questions unavailable, reading the page instead…',true)}}
+      if(!p){
+        let src=url?{url,title:''}:null;
+        if(!src){pStatus(`Searching the web for "${topic}"…`,true);const s=await ctx('web/search',{query:`${topic} explained`});const r=bestResult((s&&s.results)||[]);if(!r)throw new Error('The search came back empty. Try a different wording or add a link.');src={url:r.url,title:r.title||''}}
+        pStatus(`Reading ${src.title||src.url}…`,true);
+        const sc=await ctx('web/scrape',{url:src.url,formats:{markdown:true},sharedParams:{mainContentOnly:true}});
+        const md=sc&&sc.markdown&&sc.markdown.data;if(!md)throw new Error("That page didn't have readable text. Try another link.");
+        if(!src.title&&sc.metadata&&sc.metadata.title)src.title=sc.metadata.title;
+        const e=extractPack(md,topic);if(e.cards.length<3)throw new Error("Couldn't find enough clear facts on that page for a quiz. Try another link or paste notes.");
+        p={topic,...e,via:'Context.dev search + scrape',source:src};
+      }
+    }
+    setPack(p);
+    pStatus(`Ready! ${pack.cards.length} quiz questions and ${pack.terms.length} key terms.`);
+    renderPack();render();bubble(`I studied ${pack.topic} too. Now you!`,6000);say(`Okay! I read up on ${pack.topic}. I'll quiz you on your break.`);
+    return true;
+  }catch(e){pStatus(e.message||String(e));bubble("Hmm, I couldn't read that one.",5000);return false}
+  finally{building=false;renderJob();$('#pBuild').disabled=false}
+}
+function setPack(p){p.at=Date.now();pack=p;store.set('bf_pack',pack);renderPack();render()}
+/* ---------- Bunny's computer: boat.dev job via the server function ---------- */
+let job=store.get('bf_job',null),pollT=null;
+const saveJob=()=>store.set('bf_job',job);
+const jobBusy=()=>job&&!['done','error'].includes(job.state);
+const hasBoat=()=>!!(serverUrl()&&serverToken());
+async function boatApi(method,path,body){
+  const base=serverUrl();const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),30000);
+  try{const r=await fetch(base+'/'+path,{method,headers:{'Content-Type':'application/json','X-Bunny-Token':serverToken()},body:body?JSON.stringify(body):undefined,signal:ctl.signal});
+    const j=await r.json().catch(()=>null);if(!r.ok)throw new Error((j&&j.message)||`Server answered ${r.status}`);return j}
+  catch(e){if(e.name==='AbortError')throw new Error('The server took too long');if(e instanceof TypeError)throw new Error("Couldn't reach your server. Check the address in settings.");throw e}
+  finally{clearTimeout(tm)}
+}
+function renderJob(){
+  const d=$('#desk');document.body.classList.toggle('reading',!!(jobBusy()||building));
+  render();
+  if(!job){d.className='desk hide safe';return}
+  if(job.state==='done'){d.className='desk done safe';$('#deskTxt').textContent=`Quiz ready: ${job.n} questions`}
+  else if(job.state==='error'){d.className='desk err safe';$('#deskTxt').textContent="Bunny's computer had trouble"}
+  else{const st=(job.step||'working').replace(/^Bunny's computer( is)?\s*/i,'');d.className='desk busy safe';$('#deskTxt').textContent=`Bunny's computer: ${st.charAt(0).toLowerCase()+st.slice(1)}…`}
+  if($('#pack').classList.contains('open'))renderPack();
+}
+function schedulePoll(ms){clearTimeout(pollT);pollT=setTimeout(pollJob,ms)}
+async function startJob(topic,url){
+  if(jobBusy())cancelJob();
+  job={topic,state:'starting',step:'booting up',steps:[],token:null,at:Date.now()};saveJob();renderJob();
+  pStatus("Turning on the bunny's cloud computer (boat.dev)…",true);bubble(`My computer is reading about ${topic}!`,5000);
+  try{const j=await boatApi('POST','study/start',{topic,url});job.token=j.job;job.state=j.state;job.step=j.step;saveJob();renderJob();pStatus("Bunny's computer is on. It will have your quiz ready by the break.");schedulePoll(4000);return true}
+  catch(e){job.state='error';job.err=e.message;saveJob();renderJob();pStatus(`${e.message} Reading on the phone instead…`,true);return buildPack(topic,url,'')}
+}
+async function pollJob(){
+  if(!job||!job.token||!jobBusy())return;
+  try{
+    const j=await boatApi('GET','study/status?job='+encodeURIComponent(job.token));
+    if(j.job)job.token=j.job;job.state=j.state;if(j.step)job.step=j.step;if(j.steps)job.steps=j.steps;job.fails=0;
+    if(j.state==='done'){
+      const pk=j.pack;setPack({...pk,source:pk.sources&&pk.sources[0]||null});job.n=pk.cards.length;saveJob();renderJob();
+      if(!S.scared)bubble(focusActive()?'Psst... your quiz is ready for the break!':`Quiz ready: ${pk.cards.length} questions!`,6000);if(S.wantQuiz&&!focusActive()){S.wantQuiz=false;autoQuiz()}
+      if(!focusActive()&&!S.wantQuiz)say('Your quiz is ready!');
+      if(!focusActive()&&$('#celebrate').classList.contains('open'))$('#celQuiz').hidden=false;
+      return;
+    }
+    if(j.state==='error'){job.err=j.message;saveJob();renderJob();pStatus(`Bunny's computer: ${j.message}. Reading on the phone instead…`,true);if(!pack||pack.topic.toLowerCase()!==job.topic.toLowerCase())buildPack(job.topic,'','');return}
+    saveJob();renderJob();schedulePoll(6000);
+  }catch(e){job.fails=(job.fails||0)+1;saveJob();if(job.fails>6){job.state='error';job.err=e.message;saveJob();renderJob();return}schedulePoll(10000)}
+}
+function cancelJob(){if(job&&job.token&&hasBoat())boatApi('POST','study/cancel?job='+encodeURIComponent(job.token)).catch(()=>{});clearTimeout(pollT);job=null;saveJob();renderJob()}
+function studyTopic(topic,url,notes){
+  topic=(topic||'').trim();url=(url||'').trim();notes=(notes||'').trim();
+  if(notes)return buildPack(topic,'',notes);
+  if(hasBoat()&&(topic||url))return startJob(topic||url.replace(/^https?:\/\/(www\.)?/,'').split(/[/?#]/)[0],url);
+  return buildPack(topic,url,'');
+}
+$('#desk').onclick=()=>{if(!focusActive())openPack()};
+function renderPack(){
+  const el=$('#pPreview');
+  const jobHtml=job&&job.state!=='done'?`<div class="card" style="background:#fff7fb;box-shadow:none;border:2px dashed #ffc2da;margin-bottom:10px"><b style="color:var(--deep)">Bunny's computer · ${esc(job.topic)}</b><ol style="margin:6px 0 0;padding-left:20px;font-size:14px">${(job.steps&&job.steps.length?job.steps:[job.step||'Turning on']).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${job.state==='error'?`<div class="note">${esc(job.err||'Stopped')}</div>`:'<div class="note">Working in the cloud. Keep studying!</div>'}</div>`:'';
+  if(!pack&&jobHtml){el.innerHTML=jobHtml;return}
+  if(!pack){el.innerHTML='<p class="note">No study pack yet. Build one and the bunny will yell about your actual subject and quiz you on breaks.</p>';return}
+  const srcs=pack.sources&&pack.sources.length?pack.sources:(pack.source&&pack.source.url?[pack.source]:[]);
+  const src=srcs.length?srcs.map(x=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title||x.url)}</a>`).join(' · '):'Your pasted notes';
+  el.innerHTML=jobHtml+`<div class="chips" style="justify-content:space-between;margin:0"><h3 style="margin:0">${esc(pack.topic)}</h3><span class="tag">${esc(pack.via)}</span></div>
+  <div class="note">Source${srcs.length>1?'s':''}: ${src}</div>
+  <h3>Key terms</h3><div class="terms">${pack.terms.map(t=>`<b>${esc(t)}</b>`).join('')||'<span class="note">None found</span>'}</div>
+  <h3>Bunny's notes</h3><ol>${pack.facts.map(f=>`<li>${esc(f)}</li>`).join('')}</ol>
+  <div class="chips"><button class="btn small" id="pQuiz">Try a quiz (${pack.cards.length} questions)</button><button class="btn soft small" id="pClear">Clear pack</button></div>`;
+  $('#pQuiz').onclick=()=>openQuiz();
+  $('#pClear').onclick=()=>{pack=null;store.set('bf_pack',null);renderPack();render();bubble(idleLine())};
+}
+function openPack(){if(focusActive()){signal('touch');return}closeSheets();$('#pack').classList.add('open');$('#pTopic').value=pack?pack.topic:'';renderPack()}
+$('#pBuild').onclick=()=>studyTopic($('#pTopic').value,$('#pUrl').value,$('#pNotesBox').open?$('#pNotes').value:'');
+$('#pSample').onclick=()=>{pack={...SAMPLE,at:Date.now()};store.set('bf_pack',pack);pStatus('Sample pack loaded.');renderPack();render();bubble(idleLine())};
+$('#pTopic').addEventListener('keydown',e=>{if(e.key==='Enter')$('#pBuild').click()});
+
+
+/* ---------- carrot quiz ---------- */
+let Q=null;
+function openQuiz(){
+  if(focusActive()){signal('touch');return}
+  if(jobBusy()&&(!pack||pack.topic.toLowerCase()!==job.topic.toLowerCase())){toast(`Bunny's computer is still writing your ${job.topic} quiz. Try again in a minute.`);bubble(`Still reading about ${job.topic}...`,4000);return}
+  if(!pack||!pack.cards||!pack.cards.length){openPack();toast('Make a study pack first so the bunny has something to ask.');return}
+  closeSheets();$('#quiz').classList.add('open');
+  Q={cards:shuffle(pack.cards).slice(0,3),i:0,right:0,done:false};showQ();
+}
+function showQ(){
+  const c=Q.cards[Q.i];Q.answered=false;Q.opts=shuffle([c.a,...c.wrong]);
+  $('#qProg').textContent=`Question ${Q.i+1} of ${Q.cards.length}`;$('#qScore').textContent=`+${Q.right} carrot${Q.right===1?'':'s'}`;
+  $('#qText').innerHTML=esc(c.q).replace(/_{3,}/g,'<u>&nbsp;?&nbsp;</u>');
+  const capS=/^_{3,}/.test(c.q),disp=o=>capS?o.charAt(0).toUpperCase()+o.slice(1):o;
+  $('#qOpts').innerHTML=Q.opts.map((o,i)=>`<button data-i="${i}"><b>${'ABCD'[i]}</b>${esc(disp(o))}</button>`).join('');
+  $('#qFeed').textContent='';$('#qNext').hidden=true;
+  $('#qSrc').innerHTML=pack.source&&pack.source.url?`From <a href="${esc(pack.source.url)}" target="_blank" rel="noopener">${esc(pack.source.title||'source')}</a>`:'';
+  if(settings.readQ)say(c.q.replace(/_{3,}/g,'blank')+'. '+Q.opts.map((o,i)=>'ABCD'[i]+', '+o).join('. '));
+}
+function answer(i){
+  if(!Q||Q.answered||Q.done)return;Q.answered=true;const c=Q.cards[Q.i],ok=Q.opts[i]===c.a;
+  $$('#qOpts button').forEach((b,k)=>{if(Q.opts[k]===c.a)b.classList.add('right');else if(k===i)b.classList.add('wrong')});
+  stats.asked++;if(ok){Q.right++;stats.right++;addCarrots(1);gainXP(5);ding();$('#qFeed').textContent=pick(['Yes! +1 carrot','Correct! Crunch crunch','Smarty bunny! +1']);say(pick(['Yes!','Correct!','You got it!']))}
+  else{buzz();$('#qFeed').textContent=`Not quite. It's "${c.a}".`;say(`Not quite. It's ${c.a}.`)}
+  saveStats();if(history[0]&&Date.now()-history[0].at<3600000){history[0].asked++;if(ok)history[0].right++;store.set('bf_history',history)}
+  $('#qScore').textContent=`+${Q.right} carrot${Q.right===1?'':'s'}`;
+  $('#qNext').hidden=false;$('#qNext').textContent=Q.i<Q.cards.length-1?'Next':'Finish';
+}
+function nextQ(){
+  if(!Q)return;if(Q.i<Q.cards.length-1){Q.i++;showQ();return}
+  Q.done=true;$('#qText').textContent=Q.right===Q.cards.length?`Perfect! ${Q.right} carrots for you.`:`You won ${Q.right} carrot${Q.right===1?'':'s'}. The bunny is impressed.`;
+  $('#qOpts').innerHTML='';$('#qFeed').textContent='';$('#qProg').textContent='Round done';
+  $('#qNext').hidden=false;$('#qNext').textContent='Another round';Q.again=true;say($('#qText').textContent);
+  if(Q.right===Q.cards.length)confetti();if(Q.right)nudge('happy',Q.right*3);
+}
+$('#qOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(b)answer(+b.dataset.i)});
+$('#qNext').onclick=()=>{if(Q&&Q.again)openQuiz();else nextQ()};
+function quizVoice(t){
+  if(!Q)return false;
+  if(/\b(next|continue|another|again)\b/.test(t)){$('#qNext').click();return true}
+  if(Q.answered||Q.done)return false;
+  const L=t.match(/^(?:option |answer |letter )?([abcd])\b|\b(?:option|answer|letter) ([abcd])\b/);if(L){answer('abcd'.indexOf(L[1]||L[2]));return true}
+  const ord=['first|one|1','second|two|2','third|three|3','fourth|four|4'].findIndex(p=>new RegExp(`\\b(${p})\\b`).test(t));
+  const byText=Q.opts.findIndex(o=>t.includes(o.toLowerCase()));
+  if(byText>=0){answer(byText);return true}
+  if(ord>=0&&/\b(the|option|number|answer)\b/.test(t)){answer(ord);return true}
+  return false;
+}
+
+
+/* ---------- voice commands ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,micOn=false;
+function renderMic(){$('#micBtn').classList.toggle('on',micOn)}
+function micStart(){
+  if(NativeSR)return nativeMicStart();
+  if(!SR){toast("Voice commands aren't supported in this browser. Try Chrome on Android or Safari on iPhone.",5000);return}
+  if(!rec){rec=new SR();rec.lang='en-US';rec.continuous=true;rec.interimResults=false;
+    rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal){const t=e.results[i][0].transcript.trim();if(t&&!S.speaking)handleVoice(t)}};
+    rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){micOn=false;renderMic();toast('Microphone is blocked, so voice commands are off.')}};
+    rec.onend=()=>{if(micOn)setTimeout(()=>{try{rec.start()}catch(e){}},250)}}
+  micOn=true;try{rec.start()}catch(e){}renderMic();
+}
+function micStop(){if(NativeSR)return nativeMicStop();micOn=false;try{rec&&rec.stop()}catch(e){}renderMic()}
+/* iPhone app: native speech recognition (Safari's web speech API doesn't work inside apps) */
+const nsr={active:false,last:'',timer:null,restartT:null,ready:false};
+async function nativeMicStart(){
+  try{
+    let p=await NativeSR.checkPermissions();if(p.speechRecognition!=='granted')p=await NativeSR.requestPermissions();
+    if(p.speechRecognition!=='granted'){micOn=false;renderMic();toast('Microphone or speech recognition is turned off for Bunny Focus. Turn it on in the iPhone Settings app.',6000);return}
+    if(!nsr.ready){nsr.ready=true;
+      await NativeSR.addListener('partialResults',e=>{const t=(e.matches&&e.matches[0])||'';if(!t||S.speaking)return;nsr.last=t;clearTimeout(nsr.timer);
+        nsr.timer=setTimeout(()=>{const txt=nsr.last.trim();nsr.last='';restartNativeMic();if(txt)handleVoice(txt)},1100)});
+      await NativeSR.addListener('listeningState',e=>{const st=e.state||e.status;if(st==='stopped'){nsr.active=false;if(micOn&&!S.speaking){clearTimeout(nsr.restartT);nsr.restartT=setTimeout(nativeListen,400)}}});
+      await NativeSR.addListener('error',e=>console.warn('speech',e&&e.code,e&&e.message));
+    }
+    micOn=true;renderMic();nativeListen();
+  }catch(e){micOn=false;renderMic();toast('Voice commands could not start: '+(e.message||e))}
+}
+async function nativeListen(){
+  if(!micOn||nsr.active||S.speaking)return;nsr.active=true;
+  try{await NativeSR.start({language:'en-US',partialResults:true,contextualStrings:['pause','resume','quiz me','reset','skip','take a break','minutes',"I'm studying",'how much time is left']})}
+  catch(e){nsr.active=false;clearTimeout(nsr.restartT);nsr.restartT=setTimeout(nativeListen,2500)}
+}
+function restartNativeMic(){NativeSR.stop().catch(()=>{});setTimeout(()=>{if(micOn&&!nsr.active)nativeListen()},800)}
+function pauseNativeMic(){clearTimeout(nsr.timer);nsr.last='';NativeSR.stop().catch(()=>{})}
+function nativeMicStop(){micOn=false;clearTimeout(nsr.timer);clearTimeout(nsr.restartT);NativeSR.stop().catch(()=>{});renderMic()}
+const NUM={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,ninety:90};
+function normalize(t){
+  t=t.toLowerCase().replace(/[.,!?]/g,' ').replace(/\s+/g,' ').trim();
+  t=t.replace(/\b(an|one) hour and a half\b|\bone and a half hours?\b/g,'90 minutes').replace(/\bhalf an hour\b|\bhalf hour\b/g,'30 minutes').replace(/\bquarter of an hour\b|\bquarter hour\b/g,'15 minutes').replace(/\b(an|a) hour\b/g,'60 minutes').replace(/\b(a|one) minute\b/g,'1 minute');
+  t=t.replace(/\b(twenty|thirty|forty|fifty)[ -](one|two|three|four|five|six|seven|eight|nine)\b/g,(m,a,b)=>NUM[a]+NUM[b]);
+  return t.replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|ninety)\b(?=\s*(minutes?|mins?|hours?|hrs?|seconds?|secs?)\b)/g,m=>NUM[m]);
+}
+function parseDur(t){let min=0,f=false;const h=t.match(/(\d+(?:\.\d+)?)\s*(hours?|hrs?)\b/);if(h){min+=parseFloat(h[1])*60;f=true}const m=t.match(/(\d+(?:\.\d+)?)\s*(minutes?|mins?)\b/);if(m){min+=parseFloat(m[1]);f=true}const s=t.match(/(\d+)\s*(seconds?|secs?)\b/);if(s){min+=parseInt(s[1])/60;f=true}if(!f){const n=t.match(/\b(\d{1,3})\b/);if(n&&/timer|focus|break|set|rest/.test(t)){min=+n[1];f=true}}return f&&min>0?Math.min(min,240):null}
+function parseTopic(t){
+  const m=t.match(/\b(?:i'm|i am|im|let's|lets|i want to|i need to|help me)?\s*(?:studying|learning about|learning|working on|reviewing|revising|study|learn|review|revise)\s+(.+)$/);if(!m)return null;
+  let x=m[1].replace(/\s+for\s+\d+(?:\.\d+)?\s*(minutes?|mins?|hours?|hrs?|seconds?|secs?).*$/,'').replace(/\s+\d+(?:\.\d+)?\s*(minutes?|mins?|hours?|hrs?)\b.*$/,'').replace(/^(about|for|on|some|my|the topic of)\s+/,'').replace(/\s+(now|today|please|tonight)$/,'').trim();
+  if(!x||/^(for|time|timer|mode|session|a bit|again|now|\d)/.test(x)||x.length>60)return null;
+  return x.replace(/\b\w/g,c=>c.toUpperCase());
+}
+let heardT;function heard(t){const h=$('#heard');h.textContent='"'+t+'"';h.classList.add('show');clearTimeout(heardT);heardT=setTimeout(()=>h.classList.remove('show'),3000)}
+function handleVoice(raw){
+  let t=normalize(raw);
+  if(settings.wake){if(!/\bbunny\b/.test(t))return;t=t.replace(/\bbunny\b/g,'').trim()}
+  heard(raw);
+  if($('#quiz').classList.contains('open')){if(quizVoice(t))return;if(/close|exit|done|stop|finish/.test(t)){closeSheets();return}}
+  if(/\b(feed|eat|snack|hungry)\b/.test(t)||(/\bcarrot\b/.test(t)&&!/how many/.test(t))){if(focusActive()){say('Snacks after we finish studying!');return}feed();return}
+  if(/\bwake\b/.test(t)){if(pet.asleep)nap();return}
+  if(/\b(nap|sleep|bedtime|bed time)\b/.test(t)){if(focusActive()){say("No naps during study time!");return}if(!pet.asleep)nap();return}
+  if(/how are you|how do you feel|are you okay|you ok/.test(t)){howAreYou();return}
+  if(/\bquiz\b|test me|ask me/.test(t)){if(focusActive()){say('No quizzes until this session is done!');return}openQuiz();return}
+  const d=parseDur(t),topic=parseTopic(t);
+  if(topic){
+    S.quiz=true;
+    if(focusActive()&&!d){say(`Finish this session first, then we can switch to ${topic}.`);return}
+    if(d){if(d>=1){settings.focus=Math.round(d);saveSettings()}loadMode('focus',d);start()}
+    say(`${topic}! ${hasBoat()?'My computer will read up on it while you focus.':'Let me read up on it.'}${d?` Timer set for ${fmtMin(d)}.`:''}`);
+    studyTopic(topic,'','');return;
+  }
+  if(/\b(break|rest)\b/.test(t)){
+    if(focusActive()&&!d&&!/take|start|begin|time for|need/.test(t))return;
+    if(d){settings.brk=Math.max(1,Math.round(d));saveSettings();loadMode('break',d)}else loadMode('break');
+    start();say(`Okay! ${fmtMin(S.total/60000)} break.${pack?' Say quiz me to win carrots.':''}`);return}
+  if(d){if(d>=1){settings.focus=Math.round(d);saveSettings()}loadMode('focus',d);start();say(`Focus timer set for ${fmtMin(d)}. I'm watching you!`);return}
+  if(/\b(pause|hold on|wait|freeze)\b/.test(t)){if(S.running){userPause();if(!(S.quiz&&pack))say('Paused.')}return}
+  if(/\b(stop|reset|cancel|restart)\b/.test(t)){reset();say('Timer reset.');return}
+  if(/\bskip\b/.test(t)){skip();say('Skipped.');return}
+  if(/how (much|long)|time left|remaining|what time/.test(t)){say(`${fmtMin(S.remaining/60000)} left${S.mode==='focus'?' of focus':' of break'}.`);return}
+  if(/how many carrots|my carrots/.test(t)){say(`We have ${stats.carrots} carrots.`);return}
+  if(/\b(resume|continue|start|begin|go|focus|unpause)\b/.test(t)){if(!S.running){start();say(S.mode==='focus'?"Let's focus! I'm watching.":"Enjoy your break!")}return}
+}
+
+
+/* ---------- wiring ---------- */
+function closeSheets(){$$('.sheet').forEach(s=>s.classList.remove('open'));$('#celebrate').classList.remove('open');Q=null}
+$('#aFeed').onclick=feed;$('#aNap').onclick=nap;$('#quizBtn').onclick=()=>openQuiz();$('#startBtn').onclick=openStart;
+$('#go').onclick=()=>S.running?userPause():start();
+$('#reset').onclick=reset;$('#skip').onclick=skip;
+$('#micBtn').onclick=()=>{audio();micOn?micStop():micStart()};
+$('#pClose').onclick=$('#qClose').onclick=$('#ssClose').onclick=closeSheets;
+$('#celQuiz').onclick=()=>{$('#celebrate').classList.remove('open');openQuiz()};
+$('#celLater').onclick=()=>$('#celebrate').classList.remove('open');
+async function goFull(){if(isNative||isExpo)return;try{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen){await d.requestFullscreen();if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape').catch(()=>{})}else if(document.fullscreenElement)await document.exitFullscreen()}catch(e){}}
+$('#fsBtn').onclick=goFull;
+$('#robotBtn').onclick=openRobot;$('#rbClose').onclick=closeSheets;
+$('#rbFind').onclick=()=>{settings.robotAddr=$('#rbAddr').value.trim();saveSettings();$('#rbStatus').className='';$('#rbStatus').textContent='Looking for your robot…';robotMsg('ping')};
+$('#rbAddr').addEventListener('keydown',e=>{if(e.key==='Enter')$('#rbFind').click()});
+$('#rbOn').onchange=e=>{settings.robotOn=e.target.checked;saveSettings();if(!settings.robotOn)robotMsg('stop')};
+let rbTestT;$('#rbTest').onclick=()=>{robotMsg('walk');clearTimeout(rbTestT);rbTestT=setTimeout(()=>robotMsg('stop'),3000)};
+$('#rbStop').onclick=()=>{clearTimeout(rbTestT);robotMsg('stop')};
+if(isExpo)setTimeout(()=>robotMsg('ping'),1500);
+// tap + drag on the bunny
+{const cv=$('#gl');let down=null;
+ cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,moved:false};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+ cv.addEventListener('pointermove',e=>{if(!down||!B)return;const dx=e.clientX-down.x;if(Math.abs(dx)>8)down.moved=true;if(down.moved&&!focusActive())B.drag(dx)});
+ const up=e=>{if(!down)return;const d=down;down=null;B&&B.release();if(d.moved||!B)return;const part=B.hitBunny(e.clientX,e.clientY);if(part){const r=$('#stage').getBoundingClientRect();petTap(e.clientX-r.left,e.clientY-r.top,part)}};
+ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',()=>{down=null;B&&B.release()});}
+// welcome
+const chipSet=(el,vals,key)=>{el.insertAdjacentHTML('beforeend',vals.map(v=>`<button data-v="${v}" class="${settings[key]==v?'sel':''}">${v} min</button>`).join(''));el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;settings[key]=+b.dataset.v;saveSettings();el.querySelectorAll('button').forEach(x=>x.classList.toggle('sel',x===b));loadMode('focus')})};
+chipSet($('#wFocus'),[25,45,60,90],'focus');
+const returning=!!store.get('bf_pet',null);
+if(returning){$('#wTitle').textContent=`${pet.name} missed you!`;$('#wNameRow').style.display='none';$('#letsGo').textContent=`Hi ${pet.name}!`}
+$('#wName').value=pet.name;
+$('#letsGo').onclick=async()=>{
+  audio();$('#welcome').classList.remove('open');goFull();
+  if(!returning){pet.name=$('#wName').value.trim().slice(0,16)||'Mochi';pet.last=Date.now();savePet()}
+  decay();renderPet();
+  const m=mood();
+  say(m==='hungry'?`Hi! I'm ${pet.name}. I'm so hungry!`:`Hi! I'm ${pet.name}! Let's study together.`);
+  bubble(m==='hungry'?`I'm hungry! Tap Feed?`:m==='sleepy'?"I'm sleepy... nap first?":`Hi! I'm ${pet.name}. Tap me!`,6000);
+  B&&B.wave();
+  if($('#wVoice').checked&&!isExpo)micStart();
+};
+// 3D bunny
+(async()=>{
+  try{
+    const lib=window.__BunnyLib;const T=lib?lib.T:await import('./vendor/three-bundle.min.js');const createBunny=lib?lib.createBunny:(await import('./bunny3d.js')).createBunny;
+    B=createBunny($('#gl'),T);renderPet();placeZzz();
+  }catch(e){console.warn('3D bunny unavailable',e);$('#noGL').style.display='grid'}
+})();
+decay();renderJob();if(jobBusy()&&job.token&&hasBoat())schedulePoll(1500);
+loadMode('focus');
+</script>
+</body>
+</html>

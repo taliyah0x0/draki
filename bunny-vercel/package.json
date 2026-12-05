@@ -1,0 +1,8 @@
+{
+  "name": "bunny-focus-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Bunny Focus study computer: boat.dev + Context.dev, as a Vercel function",
+  "engines": { "node": ">=20" }
+}
