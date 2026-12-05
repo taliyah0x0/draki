@@ -10,7 +10,7 @@ Run the study bunny on your iPhone (or Android phone) through the free **Expo Go
 
 ## Run it
 
-1. Unzip `BunnyFocus-Expo.zip`.
+1. Make your `.env`: copy `.env.example` to `.env` and fill in the study server address and token (see "The bunny's computer" below).
 2. Open a terminal in the `BunnyFocus-Expo` folder.
    - Mac: right-click the folder in Finder → **New Terminal at Folder**.
    - Windows: open the folder, click the address bar, type `cmd` and press Enter.
@@ -37,14 +37,15 @@ Run `npx expo start --tunnel` instead (Expo may ask to install a small helper th
 |---|---|
 | 3D plush bunny, feeding, napping, pets, levels | Yes |
 | Study timer, scary mode, carrots | Yes |
-| Caught when you touch the screen, pick up the phone, or leave the app | Yes |
+| Caught when you tap the screen or leave the app | Yes |
+| Robot dog over Wi-Fi | Yes (iPhone asks to allow Local Network access the first time) |
 | Vibration when caught | Yes |
 | Study topics, quizzes, boat.dev + Context.dev | Yes |
 | **Voice commands** | **No.** Expo Go doesn't include speech recognition, so the mic button is hidden. Everything voice can do also has a button. |
 
-**Note:** in Expo Go, **shaking the phone opens Expo's developer menu**. Close it with the X. Shaking during a study session also counts as picking the phone up.
+**Note:** in Expo Go, **shaking the phone opens Expo's developer menu**. Close it with the X.
 
-## The bunny's computer is built in
+## The bunny's computer
 
 The study server's address and app token live in a `.env` file in this folder, which git ignores, so they never end up on GitHub. Copy `.env.example` to `.env` and fill in:
 
