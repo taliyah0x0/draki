@@ -1,4 +1,4 @@
-# Bunny Focus 🐰
+# Study Bunny Bot 🐰
 
 Demo Video: https://youtu.be/Ualh1NfZoE4
 
