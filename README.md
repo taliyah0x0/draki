@@ -1,6 +1,6 @@
 # Study Bunny Bot 🐰
 
-Demo Video: https://youtu.be/Ualh1NfZoE4
+Demo Video: https://youtu.be/Q8kmOgSYCHU
 
 A study timer with a 3D plush bunny that lives on your phone, Tamagotchi style. Feed it, let it nap, and study together. While you study, the bunny's face fills the whole screen. Tap the phone and it turns scary, yells at you, eats one of your carrots, and embodies a robot attacking you at your desk.
 
